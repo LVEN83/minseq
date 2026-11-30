@@ -28,6 +28,11 @@
     overflow-x: hidden;
   }
 
+  body.modal-open {
+    overflow: hidden;
+    touch-action: none;
+  }
+
   button, select, input {
     font-family: inherit;
     font-size: inherit;
@@ -116,14 +121,6 @@
     margin-bottom: 14px;
   }
 
-  .topbar-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
   .brand-title {
     font-family: var(--font-sans);
     font-weight: 800;
@@ -190,7 +187,7 @@
   .page { display: none; }
   .page.active { display: block; }
 
-  /* SEQ PAGE — ULTRA-CLEAN BLACK SQUARE STEPS */
+  /* SEQ PAGE — ULTRA-CLEAN 16 BLACK SQUARE STEPS (2 ROWS OF 8) */
   .seq-container { display: flex; flex-direction: column; gap: 12px; }
   .seq-row { border: 1px solid var(--line-soft); padding: 10px 12px; transition: border-color 0.1s; }
   .seq-row.selected { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
@@ -284,18 +281,23 @@
     text-align: center;
   }
 
-  /* MODAL */
+  /* MODAL — SMOOTH SCROLLABLE BODY ON DESKTOP & MOBILE */
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(255, 255, 255, 0.90);
     display: none; align-items: center; justify-content: center; z-index: 100; padding: 12px;
+    overscroll-behavior: contain;
   }
   .modal-backdrop.open { display: flex; }
   .modal-window {
     background: var(--bg); border: 1px solid var(--ink);
-    width: 100%; max-width: 880px; max-height: 92vh;
+    width: 100%; max-width: 880px;
+    max-height: 90vh;
+    max-height: 90dvh;
     display: flex; flex-direction: column;
+    overflow: hidden;
   }
   .modal-header {
+    flex-shrink: 0;
     display: flex; align-items: center; justify-content: space-between;
     padding: 10px 14px; border-bottom: 1px solid var(--ink); gap: 8px;
   }
@@ -308,7 +310,15 @@
     border: 1px solid var(--ink); width: 32px; height: 32px; padding: 0; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1;
   }
-  .modal-body { padding: 16px 16px 22px; overflow-y: auto; }
+  .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 16px 16px 26px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
   .modal-toolbar {
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
     padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line-soft);
@@ -787,12 +797,12 @@ const ADSR_PARAM_DEFS = [
 const ENGINE_PARAM_DEFS = {
   tanzbar: [
     { key: 'tune',       label: 'BD2 Tune',    min: -7,    max: 7,    step: 0.25,  unit: 'st' },
-    { key: 'pitchEnv',   label: 'Pitch Env',   min: 0.4,   max: 2.5,  step: 0.02,  unit: 'oct' },
+    { key: 'pitchEnv',   label: 'Pitch Env',   min: 0.4,   max: 2.3,  step: 0.02,  unit: 'oct' },
     { key: 'pitchDecay', label: 'Pitch Decay', min: 0.012, max: 0.11, step: 0.002, unit: 's' },
     { key: 'attack',     label: 'Click/Knock', min: 0,     max: 1,    step: 0.01,  unit: '' },
     { key: 'harmonics',  label: 'Harmonics',   min: 0,     max: 1,    step: 0.01,  unit: '' },
-    { key: 'tone',       label: 'Tone',        min: 280,   max: 3800, step: 10,    unit: 'Hz' },
-    { key: 'drive',      label: 'Drive',       min: 0,     max: 0.75, step: 0.01,  unit: '' }
+    { key: 'tone',       label: 'Tone',        min: 280,   max: 3600, step: 10,    unit: 'Hz' },
+    { key: 'drive',      label: 'Drive',       min: 0,     max: 0.65, step: 0.01,  unit: '' }
   ],
   sto: [
     { key: 'shape',      label: 'Sin > Tri',   min: 0,     max: 1,    step: 0.01,  unit: '' },
@@ -862,8 +872,10 @@ function getModTargetsForRow(rowIndex) {
   const engParams = [...ADSR_PARAM_DEFS, ...ENGINE_PARAM_DEFS[engineType]].filter(p => p.key !== 'polyphony');
   return [
     { id: 'none',            label: '— Off —',          min: 0,   max: 1 },
+    { id: 'seq.density',     label: 'SEQ Density',      min: 0,   max: 1 },
+    { id: 'seq.drift',       label: 'SEQ Drift',        min: 0,   max: 1 },
     { id: 'seq.swing',       label: 'SEQ Swing',        min: 0,   max: 0.65 },
-    { id: 'seq.stepLength',  label: 'SEQ Length',       min: 1,   max: 8 },
+    { id: 'seq.stepLength',  label: 'SEQ Length',       min: 1,   max: 16 },
     ...engParams.map(p => ({ id: `eng.${p.key}`, label: `ENG ${p.label}`, min: p.min, max: p.max })),
     { id: 'mix.volume',      label: 'MIX Volume',       min: 0,   max: 1.2 },
     { id: 'mix.pan',         label: 'MIX Pan',          min: -1,  max: 1 },
@@ -871,7 +883,7 @@ function getModTargetsForRow(rowIndex) {
   ];
 }
 
-// Jumble Henge frequency <-> normalized Y helpers (60Hz bottom -> 9000Hz top)
+// Jumble Henge frequency <-> normalized Y helpers (55Hz bottom -> 9000Hz top)
 function normYToFreq(yNorm) {
   const lo = Math.log(55), hi = Math.log(9000);
   return Math.exp(lo + clamp(yNorm, 0, 1) * (hi - lo));
@@ -893,7 +905,7 @@ function formatShortHz(hz) {
 }
 
 /* ============================================================================
- * 2. AUDIO WORKLET (ADSR, KOALA GATE CHOKE, BIA CLONE, PERCUSSIVE ELEMENTS, CLEAN GAIN)
+ * 2. AUDIO WORKLET (CLEAN HEADROOM, PUNCHY TANZBAR & STO, BIA, ELEMENTS, RINGS)
  * ==========================================================================*/
 const INLINE_WORKLET_CODE = `
 class MinSeqEngineProcessor extends AudioWorkletProcessor {
@@ -907,6 +919,7 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
     this.nextVoiceCursor = 0;
     this.dcX1L = 0; this.dcY1L = 0;
     this.dcX1R = 0; this.dcY1R = 0;
+    this.dcCoeff = Math.exp(-2 * Math.PI * 26 / this.sr);
     this.seed = 987651 + Math.floor(Math.random() * 10000);
 
     this.port.onmessage = (e) => {
@@ -971,7 +984,7 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
                : (et === 'bia' || et === 'elements') ? 3
                : 2;
 
-    const fHz = Math.max(24, Math.min(5500, ev.freq));
+    const fHz = Math.max(28, Math.min(5500, ev.freq));
     const level = Math.max(0.05, Math.min(1.0, ev.level !== undefined ? ev.level : 0.9));
 
     if (et === 'tanzbar' || et === 'sto') {
@@ -1027,19 +1040,19 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
         const dT = t - att;
         env = sus + (1.0 - sus) * Math.exp(-dT / (dec * 0.42));
       }
-      if (t >= v.gateSec) {
+      if ((v.chokeGate || sus >= 0.02) && t >= v.gateSec) {
         v.released = true;
         v.relStartLevel = env;
         v.relT = 0;
-      } else if (sus < 0.01 && (t - att) > dec * 3.2) {
+      } else if (sus < 0.02 && (t - att) > dec * 3.4) {
         v.active = false;
+        return 0;
       }
     }
 
     if (v.released) {
       v.relT += invSr;
       if (v.chokeGate) {
-        // Koala-style crisp gate chop (~5ms fast smooth choke)
         const chokeDur = 0.0055;
         if (v.relT >= chokeDur) { v.active = false; return 0; }
         env = v.relStartLevel * (0.5 + 0.5 * Math.cos(Math.PI * (v.relT / chokeDur)));
@@ -1077,6 +1090,7 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
     const blockStart = currentTime;
     const p = this.params;
     const et = this.engineType;
+    const R = this.dcCoeff;
 
     for (let i = 0; i < outL.length; i++) {
       const sampleTime = blockStart + i * invSr;
@@ -1096,7 +1110,7 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
 
         let stealGain = 1.0;
         if (v.fadeOut > 0) {
-          v.fadeOut += invSr * 250;
+          v.fadeOut += invSr * 220;
           stealGain = Math.max(0, 1.0 - (v.fadeOut - 1));
           if (stealGain <= 0.001) { v.active = false; continue; }
         }
@@ -1106,75 +1120,77 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
         const lvl = v.level * stealGain * adsr;
 
         if (et === 'tanzbar') {
-          const baseHz = v.freq * Math.pow(2, (p.tune ?? 0) / 12);
-          const pEnvAmt = p.pitchEnv ?? 1.65;
-          const pDec = Math.max(0.01, p.pitchDecay ?? 0.036);
-          const pEnv = Math.exp(-t / pDec) * 0.74 + Math.exp(-t / (pDec * 0.28)) * 0.26;
-          const curHz = Math.max(28, Math.min(sr * 0.30, baseHz * Math.pow(2, pEnvAmt * pEnv)));
+          // Clean, punchy Tanzbar BD2 — zero sub-mud or harsh distortion
+          const baseHz = Math.max(36, Math.min(180, v.freq * Math.pow(2, (p.tune ?? 0) / 12)));
+          const pEnvAmt = p.pitchEnv ?? 1.50;
+          const pDec = Math.max(0.012, p.pitchDecay ?? 0.032);
+          const pEnv = Math.exp(-t / pDec) * 0.76 + Math.exp(-t / (pDec * 0.28)) * 0.24;
+          const curHz = Math.max(34, Math.min(sr * 0.24, baseHz * Math.pow(2, pEnvAmt * pEnv)));
 
           v.p0 = (v.p0 + curHz * invSr) % 1;
           const sine = Math.sin(2 * Math.PI * v.p0);
 
-          const harmAmt = p.harmonics ?? 0.32;
-          const harm = Math.sin(2 * Math.PI * v.p0 * 2 + sine * 0.55) * 0.36
-                     + Math.sin(2 * Math.PI * v.p0 * 3) * 0.14;
-          const harmEnv = Math.exp(-t / 0.14);
-          const core = sine * (1 - harmAmt * 0.18) + harm * harmAmt * harmEnv;
+          const harmAmt = p.harmonics ?? 0.22;
+          const harm = Math.sin(2 * Math.PI * v.p0 * 2) * 0.24 * Math.exp(-t / 0.11);
+          const core = sine * (1 - harmAmt * 0.14) + harm * harmAmt;
 
-          const att = p.attack ?? 0.45;
-          const knockEnv = Math.min(1, t / 0.0008) * Math.exp(-t / 0.0046);
-          const knock = Math.sin(2 * Math.PI * (145 + att * 195) * t) * knockEnv * att * 0.55;
+          const att = p.attack ?? 0.42;
+          const knockEnv = Math.min(1, t / 0.0005) * Math.exp(-t / 0.0032);
+          const knock = Math.sin(2 * Math.PI * (220 + att * 340) * t) * knockEnv * att * 0.36;
 
           const pre = core + knock;
-          const [f1, a1, a2] = this._svf(pre, p.tone ?? 1400, 0.78, 'lp', v.svf1Ic1, v.svf1Ic2);
+          const [f1, a1, a2] = this._svf(pre, p.tone ?? 1250, 0.72, 'lp', v.svf1Ic1, v.svf1Ic2);
           v.svf1Ic1 = a1; v.svf1Ic2 = a2;
 
-          const drv = 1 + (p.drive ?? 0.16) * 2.2;
-          const outSample = Math.tanh(f1 * drv) * 0.92 * lvl;
+          const drv = 1 + (p.drive ?? 0.10) * 1.5;
+          const sat = drv > 1.02 ? (Math.tanh(f1 * drv) / Math.tanh(drv)) : f1;
+          const outSample = sat * 0.74 * lvl;
           sumL += outSample;
           sumR += outSample;
         }
 
         else if (et === 'sto') {
-          const curHz = Math.max(26, Math.min(sr * 0.32, v.freq));
+          // Clean, solid Make Noise STO Bass with safe sub-frequency floor
+          const curHz = Math.max(34, Math.min(sr * 0.30, v.freq));
+          const subHz = curHz * 0.5 < 34 ? curHz : curHz * 0.5;
           v.p1 = (v.p1 + curHz * invSr) % 1;
-          const fmMod = Math.sin(2 * Math.PI * v.p1) * (p.fmAmt ?? 0.06) * 0.28 * Math.exp(-t / 0.14);
+          const fmMod = Math.sin(2 * Math.PI * v.p1) * (p.fmAmt ?? 0.05) * 0.22 * Math.exp(-t / 0.14);
 
           v.p0 = (v.p0 + curHz * invSr) % 1;
-          v.subPhase = (v.subPhase + curHz * 0.5 * invSr) % 1;
+          v.subPhase = (v.subPhase + subHz * invSr) % 1;
 
           const pMod = (v.p0 + fmMod + 10) % 1;
           const sine = Math.sin(2 * Math.PI * pMod);
           const tri = 1 - 4 * Math.abs(Math.round(pMod - 0.25) - (pMod - 0.25));
 
-          const shp = p.shape ?? 0.30;
+          const shp = p.shape ?? 0.28;
           let wave = sine;
           if (shp <= 0.5) {
             const blend = shp * 2;
             wave = sine * (1 - blend) + tri * blend;
           } else {
             const fold = (shp - 0.5) * 2;
-            const softFold = Math.sin(tri * Math.PI * (0.5 + fold * 0.55));
-            wave = tri * (1 - fold * 0.65) + softFold * (fold * 0.65);
+            const softFold = Math.sin(tri * Math.PI * (0.5 + fold * 0.5));
+            wave = tri * (1 - fold * 0.6) + softFold * (fold * 0.6);
           }
 
           const subSin = Math.sin(2 * Math.PI * v.subPhase);
-          const subTri = 1 - 4 * Math.abs(Math.round(v.subPhase - 0.25) - (v.subPhase - 0.25));
-          const subOsc = (subSin * 0.75 + subTri * 0.25) * (p.subMix ?? 0.50) * 0.58;
+          const subOsc = subSin * (p.subMix ?? 0.42) * 0.46;
 
-          const mixOsc = wave * 0.65 + subOsc;
+          const mixOsc = wave * 0.62 + subOsc;
           const fEnv = Math.exp(-t / Math.max(0.02, (p.envD ?? 0.26) * 0.72));
-          const fc = (p.cutoff ?? 380) * (1 + (p.envMod ?? 0.5) * 4.4 * fEnv);
-          const Q = 0.707 + (p.reso ?? 0.12) * 2.4;
+          const fc = (p.cutoff ?? 420) * (1 + (p.envMod ?? 0.5) * 4.0 * fEnv);
+          const Q = 0.707 + (p.reso ?? 0.12) * 2.1;
 
-          const pre = Math.tanh(mixOsc * (1 + (p.warmth ?? 0.12) * 1.1)) * 0.90;
+          const wGain = 1 + (p.warmth ?? 0.08) * 1.1;
+          const pre = wGain > 1.02 ? (Math.tanh(mixOsc * wGain) / Math.tanh(wGain)) : mixOsc;
           const [f1, a1, a2] = this._svf(pre, fc, Q, 'lp', v.svf1Ic1, v.svf1Ic2);
           v.svf1Ic1 = a1; v.svf1Ic2 = a2;
           const [f2, b1, b2] = this._svf(f1, fc * 1.25, 0.707, 'lp', v.svf2Ic1, v.svf2Ic2);
           v.svf2Ic1 = b1; v.svf2Ic2 = b2;
 
-          sumL += f2 * 0.90 * lvl;
-          sumR += f2 * 0.90 * lvl;
+          sumL += f2 * 0.70 * lvl;
+          sumR += f2 * 0.70 * lvl;
         }
 
         else if (et === 'bia') {
@@ -1183,7 +1199,7 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
           const pEnvAmt = p.pitchEnv ?? 1.2;
           const pDec = Math.max(0.008, p.pitchDecay ?? 0.032);
           const pEnv = Math.exp(-t / pDec);
-          const curHz = Math.max(30, Math.min(sr * 0.32, v.freq * Math.pow(2, pEnvAmt * pEnv)));
+          const curHz = Math.max(34, Math.min(sr * 0.30, v.freq * Math.pow(2, pEnvAmt * pEnv)));
 
           const ratios = mode === 'skin'   ? [1.0, 1.5, 2.0, 2.5, 3.0, 4.0]
                        : mode === 'liquid' ? [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
@@ -1191,7 +1207,7 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
 
           const morph = p.morph ?? 0.35;
           const harm = p.harm ?? 0.55;
-          const fmAmt = (p.fm ?? 0.25) * 1.35 * Math.exp(-t / 0.18);
+          const fmAmt = (p.fm ?? 0.25) * 1.25 * Math.exp(-t / 0.18);
           const spread = p.spread ?? 0.30;
 
           let oscL = 0, oscR = 0;
@@ -1199,15 +1215,14 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
 
           for (let m = 0; m < 6; m++) {
             const detune = 1.0 + (m > 0 ? ((m % 2 === 0 ? 1 : -1) * spread * 0.018 * m) : 0);
-            const mHz = Math.min(sr * 0.36, curHz * ratios[m] * detune);
+            const mHz = Math.min(sr * 0.34, curHz * ratios[m] * detune);
             v.biaPhases[m] = (v.biaPhases[m] + mHz * invSr) % 1;
             const ph = (v.biaPhases[m] + prevSig * fmAmt * 0.18 + 10) % 1;
 
-            // Morph: 0..0.33 Sin->Tri | 0.33..0.66 Tri->Saw | 0.66..1.0 Saw->Pulse
             const sinW = Math.sin(2 * Math.PI * ph);
             const triW = 1 - 4 * Math.abs(Math.round(ph - 0.25) - (ph - 0.25));
             const sawW = Math.tanh((ph * 2 - 1) * 1.4);
-            const sqrW = Math.tanh(sinW * 5.0);
+            const sqrW = Math.tanh(sinW * 4.5);
 
             let w = sinW;
             if (morph < 0.333) { const u = morph / 0.333; w = sinW * (1 - u) + triW * u; }
@@ -1215,37 +1230,35 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
             else { const u = (morph - 0.666) / 0.334; w = sawW * (1 - u) + sqrW * u; }
 
             prevSig = w;
-            const amp = m === 0 ? 1.0 : Math.pow(harm, 0.7 + m * 0.22) * (1.0 / (1 + m * 0.28));
+            const amp = m === 0 ? 1.0 : Math.pow(harm, 0.7 + m * 0.22) * (1.0 / (1 + m * 0.30));
             const pan = (m % 2 === 0 ? -1 : 1) * spread * 0.65;
-            const s = w * amp * 0.42;
+            const s = w * amp * 0.36;
             oscL += s * (0.5 - pan * 0.5);
             oscR += s * (0.5 + pan * 0.5);
           }
 
-          // Noise burst mixed before wavefolder
           const nAmt = p.noise ?? 0.20;
           if (nAmt > 0.01) {
-            const [nf, na1, na2] = this._svf(rnd * nAmt * 0.95, 2400 + harm * 3500, 0.9, 'hp', v.svf1Ic1, v.svf1Ic2);
+            const [nf, na1, na2] = this._svf(rnd * nAmt * 0.85, 2400 + harm * 3500, 0.9, 'hp', v.svf1Ic1, v.svf1Ic2);
             v.svf1Ic1 = na1; v.svf1Ic2 = na2;
-            oscL += nf * 0.55;
-            oscR += nf * 0.55;
+            oscL += nf * 0.5;
+            oscR += nf * 0.5;
           }
 
-          // Multi-stage BIA Wavefolder
-          const foldGain = 1.0 + (p.fold ?? 0.35) * 4.2;
+          const foldGain = 1.0 + (p.fold ?? 0.35) * 3.8;
           const foldedL = Math.sin(oscL * foldGain);
           const foldedR = Math.sin(oscR * foldGain);
-          const fBlend = Math.min(1, (p.fold ?? 0.35) * 1.5);
-          const finL = oscL * (1 - fBlend * 0.6) + foldedL * (fBlend * 0.75);
-          const finR = oscR * (1 - fBlend * 0.6) + foldedR * (fBlend * 0.75);
+          const fBlend = Math.min(1, (p.fold ?? 0.35) * 1.4);
+          const finL = oscL * (1 - fBlend * 0.55) + foldedL * (fBlend * 0.7);
+          const finR = oscR * (1 - fBlend * 0.55) + foldedR * (fBlend * 0.7);
 
-          sumL += Math.tanh(finL * 1.2) * 0.92 * lvl;
-          sumR += Math.tanh(finR * 1.2) * 0.92 * lvl;
+          sumL += Math.tanh(finL) * 0.68 * lvl;
+          sumR += Math.tanh(finR) * 0.68 * lvl;
         }
 
         else if (et === 'elements') {
           // PERCUSSIVE ELEMENTS — tight Hats, Claps, Snares & Modal Perc
-          const curHz = Math.max(40, Math.min(sr * 0.32, v.freq));
+          const curHz = Math.max(40, Math.min(sr * 0.30, v.freq));
           const damp = p.damping ?? 0.22;
           const bright = p.brightness ?? 0.70;
           const geo = p.geometry ?? 0.62;
@@ -1259,35 +1272,32 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
             v.p0 = (v.p0 + curHz * invSr) % 1;
             const sawFric = (v.p0 * 2 - 1) * 0.35 + rnd * 0.45;
             v.bowLp += (sawFric - v.bowLp) * (0.15 + bright * 0.45);
-            bow = v.bowLp * bowEnv * bowAmt * 0.60;
+            bow = v.bowLp * bowEnv * bowAmt * 0.55;
           }
 
-          // Noise / Blow — crisp HP/BP noise for hats & snares
           const blowAmt = p.blow ?? 0.35;
           let blow = 0;
           if (blowAmt > 0.01) {
             const nDec = Math.max(0.012, baseDec * 0.55);
             const blowEnv = Math.min(1, t / 0.001) * Math.exp(-t / nDec);
             const nFc = 1400 + bright * 5200;
-            const [bf, ba1, ba2] = this._svf(rnd * blowEnv * blowAmt * 1.15, nFc, 1.1, 'hp', v.svf1Ic1, v.svf1Ic2);
+            const [bf, ba1, ba2] = this._svf(rnd * blowEnv * blowAmt * 0.95, nFc, 1.1, 'hp', v.svf1Ic1, v.svf1Ic2);
             v.svf1Ic1 = ba1; v.svf1Ic2 = ba2;
-            blow = bf * 0.85;
+            blow = bf * 0.75;
           }
 
-          // Strike / Clap — multi-micro-tap envelope when geo > 0.5 for claps/snares!
           const strAmt = p.strike ?? 0.82;
           let strike = 0;
           if (strAmt > 0.01) {
             const sDur = 0.0025;
-            if (t < sDur) strike += Math.sin(Math.PI * (t / sDur)) * 0.90;
+            if (t < sDur) strike += Math.sin(Math.PI * (t / sDur)) * 0.85;
             if (geo > 0.45) {
-              // Clap micro-flams at 11ms and 22ms
-              if (t > 0.010 && t < 0.014) strike += rnd * 0.70;
-              if (t > 0.021 && t < 0.026) strike += rnd * 0.60;
+              if (t > 0.010 && t < 0.014) strike += rnd * 0.65;
+              if (t > 0.021 && t < 0.026) strike += rnd * 0.55;
             }
             if (t < 0.018) {
               v.noiseLp += (rnd - v.noiseLp) * (0.3 + bright * 0.6);
-              strike += v.noiseLp * Math.exp(-t / 0.005) * 0.45;
+              strike += v.noiseLp * Math.exp(-t / 0.005) * 0.40;
             }
             strike *= strAmt;
           }
@@ -1301,7 +1311,7 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
           const wgDel = v.wgBuf[i0] * (1 - frac) + v.wgBuf[i1] * frac;
           v.wgLp += (wgDel - v.wgLp) * (0.18 + bright * 0.72);
           const wgFb = Math.min(0.96, Math.pow(0.002, 1.0 / Math.max(8, baseDec * curHz)));
-          const wgSample = Math.tanh(exc * 0.42 + v.wgLp * wgFb);
+          const wgSample = Math.tanh(exc * 0.40 + v.wgLp * wgFb);
           v.wgBuf[wIdx] = wgSample;
           v.wgIdx = (wIdx + 1) % 4096;
 
@@ -1316,20 +1326,20 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
             const brightAmp = Math.pow(0.52 + bright * 0.44, m * 0.58);
             const mDec = baseDec / (1 + (1 - bright) * 0.5 * m);
             const Q = Math.max(2.5, Math.min(60, mDec * Math.PI * mHz / 6.5));
-            const modeBoost = Math.sqrt(Q) * 0.42;
+            const modeBoost = Math.sqrt(Q) * 0.40;
 
             const x = exc * posAmp * brightAmp * modeBoost;
             const [mo, a1, a2] = this._svf(x, mHz, Q, 'bp', v.ic1[m], v.ic2[m]);
             v.ic1[m] = a1; v.ic2[m] = a2;
             const pan = (m % 2 === 0 ? -1 : 1) * sp * 0.72;
-            const mVal = mo * 0.40;
+            const mVal = mo * 0.36;
             mL += mVal * (0.5 - pan * 0.5);
             mR += mVal * (0.5 + pan * 0.5);
           }
 
-          const wgBlend = (1 - geo * 0.65) * 0.45;
-          let vL = wgSample * wgBlend + mL + blow * 0.55;
-          let vR = wgSample * wgBlend + mR + blow * 0.55;
+          const wgBlend = (1 - geo * 0.65) * 0.42;
+          let vL = wgSample * wgBlend + mL + blow * 0.48;
+          let vR = wgSample * wgBlend + mR + blow * 0.48;
 
           if (sp > 0.04) {
             const idx = v.spaceIdx;
@@ -1342,8 +1352,8 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
             vR = vR * (1 - sp * 0.25) + dR * sp * 0.28;
           }
 
-          sumL += Math.tanh(vL * 1.1) * 0.90 * lvl;
-          sumR += Math.tanh(vR * 1.1) * 0.90 * lvl;
+          sumL += Math.tanh(vL) * 0.68 * lvl;
+          sumR += Math.tanh(vR) * 0.68 * lvl;
         }
 
         else {
@@ -1391,13 +1401,13 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
               const brightAmp = Math.pow(0.46 + (p.brightness ?? 0.55) * 0.48, m);
               const mDec = baseDec / (1 + (1 - (p.brightness ?? 0.55)) * 0.5 * m);
               const Q = Math.max(3.5, Math.min(90, mDec * Math.PI * mFreq / 6.5));
-              const modeBoost = Math.sqrt(Q) * 0.42;
+              const modeBoost = Math.sqrt(Q) * 0.40;
               const x = posExc * posAmp * brightAmp * modeBoost;
               const [mo, a1, a2] = this._svf(x, mFreq, Q, 'bp', v.ic1[m], v.ic2[m]);
               v.ic1[m] = a1; v.ic2[m] = a2;
               const pan = (m % 2 === 0 ? -1 : 1) * spread * 0.70;
-              vL += mo * 0.42 * (0.5 - pan * 0.5);
-              vR += mo * 0.42 * (0.5 + pan * 0.5);
+              vL += mo * 0.38 * (0.5 - pan * 0.5);
+              vR += mo * 0.38 * (0.5 + pan * 0.5);
             }
           } else if (mdl === 'string' || mdl === 'sympathetic') {
             const nStr = mdl === 'sympathetic' ? 4 : 1;
@@ -1416,7 +1426,7 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
               const smp = Math.tanh((s === 0 ? posExc * 0.54 : posExc * 0.16) + v.strLp[s] * fb);
               buf[wIdx] = smp;
               v.strIdx[s] = (wIdx + 1) % 4096;
-              const sOut = smp * (nStr === 1 ? 0.58 : (s === 0 ? 0.36 : 0.16));
+              const sOut = smp * (nStr === 1 ? 0.54 : (s === 0 ? 0.34 : 0.15));
               const pan = nStr === 1 ? 0 : ((s % 2 === 0 ? -1 : 1) * spread * 0.70);
               vL += sOut * (0.5 - pan * 0.5);
               vR += sOut * (0.5 + pan * 0.5);
@@ -1433,19 +1443,19 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
               const [mo, a1, a2] = this._svf(fmRaw * Math.sqrt(Q) * 0.45, mFreq, Q, 'bp', v.ic1[m], v.ic2[m]);
               v.ic1[m] = a1; v.ic2[m] = a2;
               const pan = (m % 2 === 0 ? -1 : 1) * spread * 0.65;
-              vL += mo * 0.40 * (0.5 - pan * 0.5);
-              vR += mo * 0.40 * (0.5 + pan * 0.5);
+              vL += mo * 0.38 * (0.5 - pan * 0.5);
+              vR += mo * 0.38 * (0.5 + pan * 0.5);
             }
           }
-          sumL += Math.tanh(vL) * 0.88 * lvl;
-          sumR += Math.tanh(vR) * 0.88 * lvl;
+          sumL += Math.tanh(vL) * 0.65 * lvl;
+          sumR += Math.tanh(vR) * 0.65 * lvl;
         }
       }
 
-      const dcL = sumL - this.dcX1L + 0.996 * this.dcY1L; this.dcX1L = sumL; this.dcY1L = dcL;
-      const dcR = sumR - this.dcX1R + 0.996 * this.dcY1R; this.dcX1R = sumR; this.dcY1R = dcR;
-      outL[i] = Math.tanh(dcL * 0.95);
-      outR[i] = Math.tanh(dcR * 0.95);
+      const dcL = sumL - this.dcX1L + R * this.dcY1L; this.dcX1L = sumL; this.dcY1L = dcL;
+      const dcR = sumR - this.dcX1R + R * this.dcY1R; this.dcX1R = sumR; this.dcY1R = dcR;
+      outL[i] = Math.tanh(dcL * 0.85);
+      outR[i] = Math.tanh(dcR * 0.85);
     }
     return true;
   }
@@ -1480,7 +1490,7 @@ registerProcessor('multi-stem-recorder', MultiStemRecorderProcessor);
 `;
 
 /* ============================================================================
- * 3. SINGLE-OCTAVE SCALE PALETTE & CLEAN DEFAULTS
+ * 3. SINGLE-OCTAVE SCALE PALETTE & 16-STEP DEFAULTS
  * ==========================================================================*/
 function getSingleOctavePalette(rootIndex, scaleName, baseOctave = 3) {
   const intervals = SCALE_TYPES[scaleName] || SCALE_TYPES['Minor'];
@@ -1500,24 +1510,25 @@ function getStepTarget(row, step, rootIndex, scaleName) {
 function createDefaultRowState(rowIndex) {
   const def = LANE_DEFS[rowIndex];
   const patterns = [
-    [1,0,0,0, 1,0,0,0], // 01 BD2
-    [1,0,1,0, 0,0,1,0], // 02 STO BASS
-    [0,0,1,0, 0,1,0,0], // 03 BASIMILUS
-    [0,1,0,1, 0,1,0,1], // 04 ELEMENTS (offbeat perc/hats)
-    [1,0,0,1, 0,0,1,0]  // 05 RINGS
+    [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0], // 01 BD2
+    [1,0,1,0, 0,0,1,0, 1,0,1,0, 0,1,1,0], // 02 STO BASS
+    [0,0,1,0, 0,1,0,0, 0,0,1,0, 1,0,0,1], // 03 BASIMILUS
+    [0,1,0,1, 0,1,0,1, 0,1,0,1, 0,1,1,1], // 04 ELEMENTS
+    [1,0,0,1, 0,0,1,0, 0,1,0,0, 1,0,0,0]  // 05 RINGS
   ][rowIndex];
 
   const defaultNotes = [
-    [0,0,0,0, 0,0,0,0],
-    [0,0,0,0, 0,0,2,0],
-    [0,0,2,0, 0,4,0,0],
-    [0,2,0,4, 0,2,0,5],
-    [0,0,0,2, 0,0,4,0]
+    [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+    [0,0,0,0, 0,0,2,0, 0,0,3,0, 0,2,0,0],
+    [0,0,2,0, 0,4,0,0, 0,0,2,0, 5,0,0,3],
+    [0,2,0,4, 0,2,0,5, 0,2,0,4, 0,3,5,4],
+    [0,0,0,2, 0,0,4,0, 0,3,0,0, 5,0,0,0]
   ][rowIndex];
 
-  const defaultOctaves = [1, 1, 2, 3, 4];
+  // STO Bass defaults to OCT 2 (A2=110Hz, sub=55Hz) for punchy zero-fart low end
+  const defaultOctaves = [1, 2, 2, 3, 4];
 
-  const steps = Array.from({ length: 8 }, (_, i) => ({
+  const steps = Array.from({ length: 16 }, (_, i) => ({
     active: !!patterns[i],
     noteIdx: defaultNotes[i],
     level: 0.90,
@@ -1533,23 +1544,23 @@ function createDefaultRowState(rowIndex) {
   const enginePresets = {
     tanzbar: {
       envA: 0.002, envD: 0.28, envS: 0.0, envR: 0.05,
-      tune: 0, pitchEnv: 1.65, pitchDecay: 0.036,
-      attack: 0.45, harmonics: 0.30, tone: 1500, drive: 0.14
+      tune: 0, pitchEnv: 1.50, pitchDecay: 0.032,
+      attack: 0.42, harmonics: 0.22, tone: 1250, drive: 0.10
     },
     sto: {
-      envA: 0.004, envD: 0.25, envS: 0.20, envR: 0.06,
-      shape: 0.30, subMix: 0.50, fmAmt: 0.06, cutoff: 400,
-      reso: 0.12, envMod: 0.52, warmth: 0.10
+      envA: 0.004, envD: 0.24, envS: 0.18, envR: 0.06,
+      shape: 0.28, subMix: 0.42, fmAmt: 0.05, cutoff: 420,
+      reso: 0.12, envMod: 0.50, warmth: 0.08
     },
     bia: {
       mode: 'skin',
       envA: 0.001, envD: 0.20, envS: 0.0, envR: 0.04,
-      morph: 0.35, fold: 0.38, harm: 0.58, fm: 0.22,
-      pitchEnv: 1.25, pitchDecay: 0.030, noise: 0.20, spread: 0.32
+      morph: 0.35, fold: 0.34, harm: 0.55, fm: 0.22,
+      pitchEnv: 1.20, pitchDecay: 0.030, noise: 0.20, spread: 0.32
     },
     elements: {
       envA: 0.001, envD: 0.12, envS: 0.0, envR: 0.03,
-      bow: 0.0, blow: 0.40, strike: 0.85, geometry: 0.65,
+      bow: 0.0, blow: 0.40, strike: 0.82, geometry: 0.65,
       brightness: 0.72, damping: 0.22, position: 0.35, space: 0.30
     },
     rings: {
@@ -1566,16 +1577,18 @@ function createDefaultRowState(rowIndex) {
     index: rowIndex,
     seq: {
       noteValue: '1/16',
-      stepLength: 8,
+      stepLength: 16,
       direction: 'forward',
       swing: 0,
       wonk: 0,
+      density: 1.0,
+      drift: 0,
       baseOctave: defaultOctaves[rowIndex]
     },
     steps,
     engine: enginePresets[def.engineType],
     mix: {
-      volume: rowIndex === 0 ? 0.92 : 0.84,
+      volume: rowIndex === 0 ? 0.86 : 0.78,
       pan: 0,
       mute: rowIndex !== 0,
       solo: false,
@@ -1596,7 +1609,7 @@ function createDefaultState() {
     scaleName: 'Minor',
     rows: [0, 1, 2, 3, 4].map(i => createDefaultRowState(i)),
     globalFx: {
-      hpfHz: 26, lpfHz: 18000, filterReso: 0.7,
+      hpfHz: 30, lpfHz: 18000, filterReso: 0.7,
       tapeDrive: 0, tapeFlutter: 0, tapeTone: 1.0
     },
     sendFx: {
@@ -1784,7 +1797,7 @@ class SongLibraryDB {
 }
 
 /* ============================================================================
- * 5. MINSEQ AUDIO ENGINE (CLEAR PUNCHY MASTERING, JUMBLE HENGE EQ, RATCHETS)
+ * 5. MINSEQ AUDIO ENGINE (CLEAN MASTERING, DENSITY & DRIFT, 16 STEPS)
  * ==========================================================================*/
 class MinSeqAudioEngine {
   constructor(state) {
@@ -1801,6 +1814,7 @@ class MinSeqAudioEngine {
     this.rowStepIdx = [0, 0, 0, 0, 0];
     this.rowDir = [1, 1, 1, 1, 1];
     this.rowStepCounter = [0, 0, 0, 0, 0];
+    this.rowDriftState = [0, 0, 0, 0, 0];
     this.rowLiveMods = [{}, {}, {}, {}, {}];
     this.globalLiveMods = {};
     this.globalModMeter = [0, 0, 0, 0];
@@ -1854,7 +1868,7 @@ class MinSeqAudioEngine {
   _makeWarmCurve(drive = 0) {
     if (drive <= 0.02) return null;
     const n = 2048, curve = new Float32Array(n);
-    const k = 1 + drive * 2.2;
+    const k = 1 + drive * 2.0;
     const norm = Math.tanh(k);
     for (let i = 0; i < n; i++) {
       const x = (i * 2) / n - 1;
@@ -1902,7 +1916,7 @@ class MinSeqAudioEngine {
 
     this.sendReverbHp = ctx.createBiquadFilter();
     this.sendReverbHp.type = 'highpass';
-    this.sendReverbHp.frequency.value = 280; // Keep reverb out of bass mud!
+    this.sendReverbHp.frequency.value = 280;
     this.sendReverbConv = ctx.createConvolver();
     this.sendReverbConv.buffer = this._createIR(2.4, 0.68);
     this.sendReverbGain = ctx.createGain();
@@ -1911,7 +1925,7 @@ class MinSeqAudioEngine {
     this.sendReverbConv.connect(this.sendReverbGain);
     this.sendReverbGain.connect(this.sumBus);
 
-    // CRYSTAL-CLEAR, PUNCHY MASTERING CHAIN (audible & crisp at 50% iPhone volume!)
+    // CLEAN, TRANSPARENT MASTERING CHAIN (no over-driven makeup or fast-release limiter pumping)
     this.globalHpf = ctx.createBiquadFilter(); this.globalHpf.type = 'highpass';
     this.globalLpf = ctx.createBiquadFilter(); this.globalLpf.type = 'lowpass';
     this.tapeShaper = ctx.createWaveShaper(); this.tapeShaper.oversample = '4x';
@@ -1923,24 +1937,23 @@ class MinSeqAudioEngine {
     this.tapeFlutterLfo.start();
     this.tapeToneFilter = ctx.createBiquadFilter(); this.tapeToneFilter.type = 'lowpass';
 
-    // Healthy makeup gain -> gentle glue comp -> transparent ceiling limiter
-    this.masterMakeup = ctx.createGain(); this.masterMakeup.gain.value = 1.45;
+    this.masterMakeup = ctx.createGain(); this.masterMakeup.gain.value = 1.0;
 
     this.glueComp = ctx.createDynamicsCompressor();
-    this.glueComp.threshold.value = -9.0;
-    this.glueComp.knee.value = 6.0;
-    this.glueComp.ratio.value = 2.4;
-    this.glueComp.attack.value = 0.015;
-    this.glueComp.release.value = 0.11;
+    this.glueComp.threshold.value = -14.0;
+    this.glueComp.knee.value = 8.0;
+    this.glueComp.ratio.value = 2.0;
+    this.glueComp.attack.value = 0.022;
+    this.glueComp.release.value = 0.16;
 
     this.safetyLimiter = ctx.createDynamicsCompressor();
-    this.safetyLimiter.threshold.value = -0.8;
-    this.safetyLimiter.knee.value = 0;
-    this.safetyLimiter.ratio.value = 20;
-    this.safetyLimiter.attack.value = 0.001;
-    this.safetyLimiter.release.value = 0.06;
+    this.safetyLimiter.threshold.value = -1.5;
+    this.safetyLimiter.knee.value = 2.0;
+    this.safetyLimiter.ratio.value = 10;
+    this.safetyLimiter.attack.value = 0.004;
+    this.safetyLimiter.release.value = 0.14;
 
-    this.masterOut = ctx.createGain(); this.masterOut.gain.value = 0.96;
+    this.masterOut = ctx.createGain(); this.masterOut.gain.value = 0.95;
 
     this.sumBus.connect(this.globalHpf);
     this.globalHpf.connect(this.globalLpf);
@@ -2072,7 +2085,6 @@ class MinSeqAudioEngine {
       const m = row.mix, mod = this.rowLiveMods[i] || {};
       const audible = !m.mute && (!anySolo || m.solo);
 
-      // Jumble Henge per-channel EQ band
       if (m.eqEnabled) {
         const bounds = getJumbleBandBounds(m.eqFreq ?? 500, m.eqWidth ?? 0.6);
         strip.eqHpf.frequency.setTargetAtTime(bounds.hpf, t, 0.02);
@@ -2200,6 +2212,7 @@ class MinSeqAudioEngine {
     this.rowStepIdx = [0, 0, 0, 0, 0];
     this.rowDir = [1, 1, 1, 1, 1];
     this.rowStepCounter = [0, 0, 0, 0, 0];
+    this.rowDriftState = [0, 0, 0, 0, 0];
     this.timerId = setInterval(() => this._schedulerTick(), this.lookaheadMs);
   }
 
@@ -2218,15 +2231,15 @@ class MinSeqAudioEngine {
     const row = this.state.rows[rowIndex];
     const et = LANE_DEFS[rowIndex].engineType;
     const palLen = getSingleOctavePalette(this.state.rootIndex, this.state.scaleName, row.seq.baseOctave).length;
-    const density = et === 'tanzbar' ? 0.32 : et === 'sto' ? 0.55 : 0.48;
+    const density = et === 'tanzbar' ? 0.30 : et === 'sto' ? 0.52 : 0.46;
 
     row.steps.forEach((s, idx) => {
       s.ratchet = 1;
       s.gatePct = 1.0;
       if (et === 'tanzbar') {
-        s.active = (idx === 0 || idx === 4) ? true : Math.random() < 0.16;
-        s.noteIdx = Math.random() < 0.85 ? 0 : Math.floor(Math.random() * Math.min(3, palLen));
-        s.level = (idx === 0 || idx === 4) ? 0.95 : 0.72;
+        s.active = (idx % 4 === 0) ? true : Math.random() < 0.14;
+        s.noteIdx = Math.random() < 0.88 ? 0 : Math.floor(Math.random() * Math.min(3, palLen));
+        s.level = (idx % 4 === 0) ? 0.95 : 0.72;
       } else {
         s.active = Math.random() < density;
         s.noteIdx = Math.floor(Math.random() * palLen);
@@ -2268,7 +2281,7 @@ class MinSeqAudioEngine {
   _advanceStepIndex(rowIndex) {
     const row = this.state.rows[rowIndex];
     const modLen = (this.rowLiveMods[rowIndex] && this.rowLiveMods[rowIndex]['seq.stepLength']) || 0;
-    const len = clamp(Math.round(row.seq.stepLength + modLen), 1, 8);
+    const len = clamp(Math.round(row.seq.stepLength + modLen), 1, 16);
     const dir = row.seq.direction;
     let cur = this.rowStepIdx[rowIndex] % len;
     if (dir === 'forward') cur = (cur + 1) % len;
@@ -2333,23 +2346,41 @@ class MinSeqAudioEngine {
       while (this.rowNextTime[r] < horizon) {
         const baseWhen = this.rowNextTime[r];
         const mods = this.rowLiveMods[r] || {};
-        const stepLen = clamp(Math.round(row.seq.stepLength + (mods['seq.stepLength'] || 0)), 1, 8);
+        const stepLen = clamp(Math.round(row.seq.stepLength + (mods['seq.stepLength'] || 0)), 1, 16);
         const stepIdx = this.rowStepIdx[r] % stepLen;
         const step = row.steps[stepIdx];
 
         const swing = clamp(row.seq.swing + (mods['seq.swing'] || 0), 0, 0.65);
         const wonk = clamp(row.seq.wonk, 0, 1);
+        const effDensity = clamp((row.seq.density ?? 1.0) + (mods['seq.density'] || 0), 0, 1);
+        const effDrift = clamp((row.seq.drift ?? 0) + (mods['seq.drift'] || 0), 0, 1);
+
         const isOddStep = (this.rowStepCounter[r] % 2) === 1;
         const swingOffset = isOddStep ? swing * stepDur * 0.48 : 0;
         const wonkOffset = wonk * (Math.random() * 2 - 1) * 0.015;
         const when = Math.max(this.ctx.currentTime + 0.002, baseWhen + swingOffset + wonkOffset);
 
-        const target = getStepTarget(row, step, effRoot, this.state.scaleName);
-        const level = clamp(step.level !== undefined ? step.level : 0.9, 0.1, 1.0);
+        // Density probability check
+        const shouldFire = step.active && (effDensity >= 0.99 || Math.random() < effDensity);
+
+        // Drift bounded random walk in scale degrees (always quantized to Key & Scale)
+        if (effDrift <= 0.01) {
+          this.rowDriftState[r] = 0;
+        } else if (shouldFire && Math.random() < effDrift * 0.72) {
+          const maxSpan = Math.max(1, Math.round(effDrift * 4));
+          const nudge = Math.random() < 0.5 ? -1 : 1;
+          this.rowDriftState[r] = clamp(this.rowDriftState[r] + nudge, -maxSpan, maxSpan);
+          if (Math.random() < 0.20) this.rowDriftState[r] = 0; // gentle home pull
+        }
+
+        const driftedStep = { ...step, noteIdx: step.noteIdx + this.rowDriftState[r] };
+        const target = getStepTarget(row, driftedStep, effRoot, this.state.scaleName);
+        const baseLevel = clamp(step.level !== undefined ? step.level : 0.9, 0.1, 1.0);
+        const level = clamp(baseLevel * (1 - effDrift * 0.18 * Math.random()), 0.1, 1.0);
         const ratchet = clamp(Math.round(step.ratchet || 1), 1, 16);
         const gatePct = clamp(step.gatePct !== undefined ? step.gatePct : 1.0, 0.05, 1.0);
 
-        if (step.active && this.voiceNodes[r]) {
+        if (shouldFire && this.voiceNodes[r]) {
           const engParams = this._getEffectiveEngineParams(r);
           const subDur = stepDur / ratchet;
           const gateSec = Math.max(0.008, subDur * gatePct);
@@ -2370,7 +2401,7 @@ class MinSeqAudioEngine {
           if (r === 0) this._triggerCollisionDuck(when);
         }
 
-        const noteLabel = step.active ? target.note : '—';
+        const noteLabel = shouldFire ? target.note : '—';
         setTimeout(() => {
           this.emit('step', { rowIndex: r, stepIdx, noteLabel });
         }, Math.max(0, (when - this.ctx.currentTime) * 1000));
@@ -2449,8 +2480,16 @@ function applyStateSnapshot(snap) {
   Object.assign(state, def, parsed);
   if (!state.globalModulators) state.globalModulators = def.globalModulators;
   state.rows.forEach((r, i) => {
+    r.seq = { ...def.rows[i].seq, ...r.seq };
     r.mix = { ...def.rows[i].mix, ...r.mix };
     r.engine = { ...def.rows[i].engine, ...r.engine };
+    // Backward compatibility if loading an older 8-step preset
+    if (Array.isArray(r.steps) && r.steps.length === 8) {
+      const cloned = r.steps.map(s => ({ ...s }));
+      r.steps = [...r.steps, ...cloned];
+    } else if (!Array.isArray(r.steps) || r.steps.length < 16) {
+      r.steps = def.rows[i].steps.map(s => ({ ...s }));
+    }
     r.steps.forEach(s => {
       if (s.ratchet === undefined) s.ratchet = 1;
       if (s.gatePct === undefined) s.gatePct = 1.0;
@@ -2559,7 +2598,7 @@ function renderSequencerGrid() {
     metaWrap.append(btnRnd, btnMute);
     head.append(idWrap, metaWrap);
 
-    // Simple 8 Black Square Steps (Tap = Toggle, Long Press / Right Click = Step Editor)
+    // 16 Black Square Steps in 2 Rows of 8 (Tap = Toggle, Long Press / Right Click = Step Editor)
     const grid = document.createElement('div');
     grid.className = 'step-grid';
 
@@ -2657,8 +2696,18 @@ function renderSequencerGrid() {
 document.getElementById('btnCloseModal').addEventListener('click', closeModal);
 modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
 
-function openModal(type) { activeModal = type; modalBackdrop.classList.add('open'); renderModal(); }
-function closeModal() { activeModal = null; modalBackdrop.classList.remove('open'); }
+function openModal(type) {
+  activeModal = type;
+  document.body.classList.add('modal-open');
+  modalBackdrop.classList.add('open');
+  renderModal();
+  modalBody.scrollTop = 0;
+}
+function closeModal() {
+  activeModal = null;
+  modalBackdrop.classList.remove('open');
+  document.body.classList.remove('modal-open');
+}
 
 function buildSoloMuteToolbar(row, extraRightBtn = null) {
   const toolbar = document.createElement('div'); toolbar.className = 'modal-toolbar';
@@ -2716,7 +2765,6 @@ function renderModal() {
     const step = row.steps[editingStepIdx];
     const pal = getSingleOctavePalette(state.rootIndex, state.scaleName, row.seq.baseOctave);
 
-    // SOLO & MUTE right on Step editor!
     const gateQuickBtn = document.createElement('button');
     gateQuickBtn.className = step.active ? 'active' : '';
     gateQuickBtn.textContent = step.active ? 'STEP ON' : 'STEP REST';
@@ -2849,7 +2897,6 @@ function renderModal() {
     const wrap = document.createElement('div'); wrap.className = 'jh-pad-wrap';
     const pad = document.createElement('div'); pad.className = 'jh-pad';
 
-    // Grid markers (Sub/Low/Mid/High/Air)
     const markers = [
       { hz: 80,   lbl: 'SUB 80' },
       { hz: 220,  lbl: 'LOW 220' },
@@ -2865,7 +2912,6 @@ function renderModal() {
     });
     const cv = document.createElement('div'); cv.className = 'jh-center-v'; pad.appendChild(cv);
 
-    // Band highlight zone
     const bounds = getJumbleBandBounds(m.eqFreq, m.eqWidth);
     const zoneTopPct = (1 - freqToNormY(Math.min(9000, bounds.lpf))) * 100;
     const zoneBotPct = (1 - freqToNormY(Math.max(55, bounds.hpf))) * 100;
@@ -2875,7 +2921,6 @@ function renderModal() {
     zone.style.opacity = m.eqEnabled ? '1' : '0.25';
     pad.appendChild(zone);
 
-    // Other channels ghost dots
     state.rows.forEach((other, idx) => {
       if (idx === selectedRow) return;
       const gDot = document.createElement('div'); gDot.className = 'jh-ghost-dot';
@@ -2886,7 +2931,6 @@ function renderModal() {
       pad.appendChild(gDot);
     });
 
-    // Active channel puck
     const puck = document.createElement('div');
     puck.className = `jh-puck${m.eqEnabled ? '' : ' bypassed'}`;
     puck.textContent = def.code;
@@ -2938,7 +2982,6 @@ function renderModal() {
     pad.addEventListener('pointerup', () => { dragging = false; });
     pad.addEventListener('pointercancel', () => { dragging = false; });
 
-    // Width slider
     const widthCtrl = createSliderControl('BANDWIDTH', 0.15, 1.0, 0.01, m.eqWidth, v => {
       m.eqWidth = v;
       if (!m.eqEnabled) m.eqEnabled = true;
@@ -2947,7 +2990,6 @@ function renderModal() {
       renderMixPage();
     }, v => `${Math.round(v * 100)}%`);
 
-    // Quick Jumble Henge Pocket Presets
     const presetsRow = document.createElement('div'); presetsRow.className = 'jh-presets';
     [
       { lbl: 'FULL', en: false, hz: 500,  w: 0.70 },
@@ -2984,7 +3026,6 @@ function renderModal() {
     });
     modalBody.appendChild(buildSoloMuteToolbar(row, btnRndEng));
 
-    // UNIVERSAL ADSR PANEL RIGHT ON TOP OF PARAM SCREEN
     const adsrBox = document.createElement('div'); adsrBox.className = 'adsr-panel';
     adsrBox.innerHTML = `<div class="adsr-title">ADSR ENVELOPE</div>`;
     const adsrGrid = document.createElement('div'); adsrGrid.className = 'adsr-grid';
@@ -3027,8 +3068,10 @@ function renderModal() {
     grid.append(
       createSelectControl('Division', NOTE_DIVISIONS.map(d => ({ value: d.id, label: d.label })), row.seq.noteValue, v => { row.seq.noteValue = v; }),
       createSelectControl('Direction', PLAY_DIRECTIONS.map(d => ({ value: d, label: d.toUpperCase() })), row.seq.direction, v => { row.seq.direction = v; }),
-      createSliderControl('Length', 1, 8, 1, row.seq.stepLength, v => { row.seq.stepLength = Math.round(v); renderSequencerGrid(); }, v => `${Math.round(v)}`),
+      createSliderControl('Length', 1, 16, 1, row.seq.stepLength, v => { row.seq.stepLength = Math.round(v); renderSequencerGrid(); }, v => `${Math.round(v)}`),
       createSliderControl('Octave', 1, 5, 1, row.seq.baseOctave, v => { row.seq.baseOctave = Math.round(v); renderSequencerGrid(); }, v => `OCT ${Math.round(v)}`),
+      createSliderControl('Density', 0, 1, 0.01, row.seq.density ?? 1.0, v => { row.seq.density = v; }, v => `${Math.round(v * 100)}%`),
+      createSliderControl('Drift', 0, 1, 0.01, row.seq.drift ?? 0, v => { row.seq.drift = v; }, v => `${Math.round(v * 100)}%`),
       createSliderControl('Swing', 0, 0.65, 0.01, row.seq.swing, v => { row.seq.swing = v; }, v => `${Math.round(v * 100)}%`),
       createSliderControl('Wonk', 0, 1, 0.01, row.seq.wonk, v => { row.seq.wonk = v; }, v => `${Math.round(v * 100)}%`)
     );
@@ -3121,7 +3164,6 @@ function renderMixPage() {
     const duckCtrl = createSliderControl('DUCK', 0, 1, 0.01, row.mix.duckDepth, v => { row.mix.duckDepth = v; },
       v => `${Math.round(v * 100)}%`);
 
-    // Jumble Henge EQ Band Button
     const bEq = document.createElement('button');
     bEq.className = `mix-eq-btn${row.mix.eqEnabled ? ' active' : ''}`;
     bEq.textContent = row.mix.eqEnabled ? `EQ ${formatShortHz(row.mix.eqFreq)}Hz` : 'EQ BAND';
@@ -3273,7 +3315,7 @@ async function renderUtilityPage() {
     return;
   }
 
-  songs.forEach(song => {
+songs.forEach(song => {
     const card = document.createElement('div'); card.className = 'song-card';
     const top = document.createElement('div'); top.className = 'song-top';
     top.innerHTML = `<div><div class="song-title">${song.name}</div><div class="song-meta">${song.bpm} BPM · ${song.barLabel} · ${song.durationSec.toFixed(1)}s</div></div>`;
