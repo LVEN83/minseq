@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>4× RINGS</title>
+<title>MinSeq</title>
 <style>
   :root {
     --bg: #ffffff;
@@ -79,22 +79,31 @@
     background: var(--bg); border: 1px solid var(--ink);
   }
 
-  .app { max-width: 1200px; margin: 0 auto; padding: 18px 22px 56px; }
+  .app { max-width: 1220px; margin: 0 auto; padding: 16px 20px 56px; }
 
   .topbar {
     display: flex; flex-wrap: wrap; align-items: center;
-    justify-content: space-between; gap: 14px;
-    padding-bottom: 14px; border-bottom: 1px solid var(--ink);
-    margin-bottom: 20px;
+    justify-content: space-between; gap: 12px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--ink);
+    margin-bottom: 14px;
   }
 
-  .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-  .ctrl-inline { display: flex; align-items: center; gap: 6px; }
+  .brand-title {
+    font-family: var(--font-sans);
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-right: 6px;
+  }
+
+  .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .ctrl-inline { display: flex; align-items: center; gap: 5px; }
   .ctrl-inline label {
     color: var(--muted); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
   }
-  .bpm-input { width: 54px; text-align: center; }
-  .clock-readout { min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
+  .bpm-input { width: 52px; text-align: center; }
+  .clock-readout { min-width: 68px; text-align: right; font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
 
   .nav-tabs { display: flex; }
   .nav-tabs button { border-right: none; padding: 6px 14px; }
@@ -103,95 +112,98 @@
   .page { display: none; }
   .page.active { display: block; }
 
-  /* SEQ PAGE (4 x 8 steps) */
-  .seq-container { display: flex; flex-direction: column; gap: 16px; }
-  .seq-row { border: 1px solid var(--line-soft); padding: 12px 14px; transition: border-color 0.1s; }
+  /* MACRO BAR ON SEQ PAGE */
+  .macro-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 8px 12px; border: 1px solid var(--line-soft);
+    margin-bottom: 14px; background: #fafafa;
+  }
+  .macro-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .macro-hint { font-size: 10px; color: var(--muted); letter-spacing: 0.05em; text-transform: uppercase; }
+
+  /* SEQ PAGE (5 x 8 steps) */
+  .seq-container { display: flex; flex-direction: column; gap: 12px; }
+  .seq-row { border: 1px solid var(--line-soft); padding: 10px 12px; transition: border-color 0.1s; }
   .seq-row.selected { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
+  .seq-row.muted { opacity: 0.55; }
 
   .seq-row-head {
     display: flex; flex-wrap: wrap; align-items: center;
-    justify-content: space-between; gap: 10px; margin-bottom: 10px;
+    justify-content: space-between; gap: 8px; margin-bottom: 8px;
   }
-  .seq-row-id { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .seq-row-id { display: flex; align-items: center; gap: 9px; cursor: pointer; flex-wrap: wrap; }
   .seq-num { font-weight: 700; font-size: 12px; letter-spacing: 0.08em; }
-  .seq-name { font-family: var(--font-sans); font-weight: 600; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .seq-name { font-family: var(--font-sans); font-weight: 700; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
   .seq-band { color: var(--muted); font-size: 10px; }
-  .seq-row-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .seq-row-meta { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+
+  .turing-inline {
+    display: flex; align-items: center; gap: 10px;
+    padding: 4px 8px; border: 1px solid var(--line-soft); background: #fafafa;
+  }
+  .turing-slider-wrap { display: flex; align-items: center; gap: 6px; width: 130px; }
+  .turing-slider-wrap span { font-size: 9px; color: var(--muted); white-space: nowrap; }
 
   .note-badge {
-    min-width: 52px; text-align: center;
-    border: 1px solid var(--line-soft); padding: 3px 6px;
+    min-width: 44px; text-align: center;
+    border: 1px solid var(--line-soft); padding: 3px 5px;
     font-size: 10px; font-variant-numeric: tabular-nums;
   }
-  .mini-btn { padding: 3px 8px; font-size: 10px; }
+  .mini-btn { padding: 3px 7px; font-size: 10px; }
 
-  .step-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .step-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
   .step-cell {
     border: 1px solid var(--ink);
     display: flex; flex-direction: column;
     background: var(--bg); color: var(--ink);
     user-select: none;
   }
-  .step-cell.out-of-range { border-color: var(--faint); opacity: 0.45; }
+  .step-cell.out-of-range { border-color: var(--faint); opacity: 0.38; }
   .step-cell.rest { border-style: dashed; border-color: #999999; }
   .step-cell.playhead { box-shadow: inset 0 0 0 2px var(--ink); }
 
   .step-gate-bar {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 4px 6px; cursor: pointer;
+    padding: 3px 6px; cursor: pointer;
     border-bottom: 1px solid var(--line-soft);
     background: var(--ink); color: var(--bg);
   }
-  .step-cell.rest .step-gate-bar {
-    background: var(--bg); color: #888888;
-  }
-  .step-cell.playhead .step-gate-bar {
-    background: var(--ink); color: var(--bg);
-  }
+  .step-cell.rest .step-gate-bar { background: var(--bg); color: #888888; }
+  .step-cell.playhead .step-gate-bar { background: var(--ink); color: var(--bg); }
   .step-idx { font-size: 9px; font-weight: 700; }
   .step-gate-lbl { font-size: 9px; letter-spacing: 0.06em; }
 
   .step-note-row {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 4px 3px; gap: 2px;
+    padding: 3px 3px; gap: 2px;
   }
   .step-nudge {
-    border: 1px solid var(--line-soft); padding: 1px 5px; font-size: 10px; line-height: 1.2;
+    border: 1px solid var(--line-soft); padding: 1px 5px; font-size: 10px; line-height: 1.15;
   }
-  .step-note-sel {
-    border: none; width: 100%; text-align: center; padding: 2px 0;
-    font-size: 10px; font-weight: 700; background: transparent;
+  .step-pitch-lbl {
+    width: 100%; text-align: center; font-size: 10px; font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
-  .step-cell.rest .step-note-sel { color: #888888; }
+  .step-cell.rest .step-pitch-lbl { color: #888888; font-weight: 400; }
 
   .step-foot {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 5px 4px; font-size: 9px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+    padding: 0 4px 4px;
   }
-  .step-tie-btn {
-    border: 1px solid var(--line-soft); padding: 1px 5px; font-size: 8px;
-    width: 100%; letter-spacing: 0.08em;
+  .step-sub-btn {
+    border: 1px solid var(--line-soft); padding: 1px 3px; font-size: 8px;
+    letter-spacing: 0.05em; text-align: center;
   }
-  .step-tie-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .step-sub-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
-  /* Buttons directly underneath each sequencer strip */
   .seq-row-actions {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid var(--faint);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--faint);
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
   }
-  .seq-row-actions button {
-    padding: 5px 14px;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-  }
+  .seq-row-actions-left { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .seq-row-actions button { padding: 4px 12px; font-size: 10px; font-weight: 600; letter-spacing: 0.09em; }
 
-  /* Modal Window with Top-Right X */
+  /* Modal Window */
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(255, 255, 255, 0.88);
     display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px;
@@ -199,7 +211,7 @@
   .modal-backdrop.open { display: flex; }
   .modal-window {
     background: var(--bg); border: 1px solid var(--ink);
-    width: 100%; max-width: 900px; max-height: 88vh;
+    width: 100%; max-width: 920px; max-height: 88vh;
     display: flex; flex-direction: column;
   }
   .modal-header {
@@ -209,7 +221,7 @@
   .modal-title-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .modal-title { font-family: var(--font-sans); font-weight: 700; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
   .modal-row-switcher { display: flex; }
-  .modal-row-switcher button { padding: 3px 9px; font-size: 10px; border-right: none; }
+  .modal-row-switcher button { padding: 3px 8px; font-size: 10px; border-right: none; }
   .modal-row-switcher button:last-child { border-right: 1px solid var(--ink); }
   .modal-close {
     border: 1px solid var(--ink); width: 24px; height: 24px; padding: 0;
@@ -218,79 +230,77 @@
   .modal-body { padding: 16px 18px 20px; overflow-y: auto; }
   .modal-toolbar {
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-    padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line-soft);
+    padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line-soft);
   }
   .modal-toolbar-meta { font-size: 10px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
 
-  .param-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px 20px; }
-  .param-box { display: flex; flex-direction: column; gap: 6px; }
+  .param-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 14px 18px; }
+  .param-box { display: flex; flex-direction: column; gap: 5px; }
   .param-label-row { display: flex; justify-content: space-between; align-items: baseline; }
   .param-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
   .param-val { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-  .mod-list { display: flex; flex-direction: column; gap: 10px; }
+  .mod-list { display: flex; flex-direction: column; gap: 9px; }
   .mod-row {
-    border: 1px solid var(--line-soft); padding: 10px 12px;
-    display: grid; grid-template-columns: 34px 1.45fr 0.75fr 0.9fr 1.15fr 36px;
-    gap: 10px; align-items: center;
+    border: 1px solid var(--line-soft); padding: 9px 11px;
+    display: grid; grid-template-columns: 32px 1.45fr 0.75fr 0.9fr 1.15fr 36px;
+    gap: 9px; align-items: center;
   }
   .mod-id { font-weight: 700; font-size: 11px; }
   .mod-meter { height: 10px; border: 1px solid var(--ink); position: relative; overflow: hidden; }
   .mod-meter-fill { position: absolute; top: 0; bottom: 0; background: var(--ink); width: 2px; left: 50%; }
 
-  /* MIX PAGE — Faders side-by-side in a line */
-  .mix-layout { display: flex; flex-direction: column; gap: 22px; }
-  .mix-channels-scroll { overflow-x: auto; }
+  /* MIX PAGE — 5 Compact Faders Fitting One Page Width */
+  .mix-layout { display: flex; flex-direction: column; gap: 16px; }
   .mix-channels {
     display: grid;
-    grid-template-columns: repeat(4, minmax(180px, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
   }
   .mix-strip {
-    border: 1px solid var(--ink); padding: 12px;
-    display: flex; flex-direction: column; gap: 10px;
+    border: 1px solid var(--ink); padding: 10px 9px;
+    display: flex; flex-direction: column; gap: 8px;
+    min-width: 0;
   }
   .mix-strip-head {
     display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 1px solid var(--line-soft); padding-bottom: 6px;
+    border-bottom: 1px solid var(--line-soft); padding-bottom: 5px;
+    font-size: 10px; letter-spacing: 0.06em;
   }
-  .band-toggle-btn {
-    width: 100%; padding: 5px 6px; font-size: 10px; font-weight: 700;
-    letter-spacing: 0.08em; text-align: center;
-  }
-  .mix-fader-area { display: flex; align-items: center; justify-content: center; gap: 14px; height: 165px; padding: 6px 0; }
-  .v-fader-wrap { height: 148px; width: 28px; display: flex; align-items: center; justify-content: center; }
-  .v-fader { width: 148px !important; transform: rotate(-90deg); }
-  .meter-bar { width: 8px; height: 148px; border: 1px solid var(--ink); position: relative; background: var(--bg); }
+  .mix-fader-area { display: flex; align-items: center; justify-content: center; gap: 10px; height: 132px; padding: 2px 0; }
+  .v-fader-wrap { height: 120px; width: 24px; display: flex; align-items: center; justify-content: center; }
+  .v-fader { width: 120px !important; transform: rotate(-90deg); }
+  .meter-bar { width: 7px; height: 120px; border: 1px solid var(--ink); position: relative; background: var(--bg); }
   .meter-fill { position: absolute; bottom: 0; left: 0; right: 0; height: 0%; background: var(--ink); transition: height 0.05s linear; }
-  .duck-dot { width: 7px; height: 7px; border: 1px solid var(--ink); display: inline-block; }
+  .duck-dot { width: 7px; height: 7px; border: 1px solid var(--ink); display: inline-block; flex-shrink: 0; }
   .duck-dot.ducking { background: var(--ink); }
-  .mix-ms { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .mix-ms { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .mix-ms button { padding: 4px 0; font-size: 10px; }
 
-  .section-box { border: 1px solid var(--ink); padding: 14px 16px; }
+  .section-box { border: 1px solid var(--ink); padding: 12px 14px; }
   .section-title {
     font-family: var(--font-sans); font-size: 11px; font-weight: 700;
     letter-spacing: 0.12em; text-transform: uppercase;
-    margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line-soft);
+    margin-bottom: 10px; padding-bottom: 5px; border-bottom: 1px solid var(--line-soft);
     display: flex; justify-content: space-between; align-items: center;
   }
   .section-sub { font-family: var(--font-mono); font-weight: 400; font-size: 10px; color: var(--muted); }
 
-  .fx-split { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
-  .fx-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 16px; }
-  .fx-subgroup { border-left: 1px solid var(--line-soft); padding-left: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .fx-split { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
+  .fx-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .fx-subgroup { border-left: 1px solid var(--line-soft); padding-left: 10px; display: flex; flex-direction: column; gap: 8px; }
   .fx-subgroup:first-child { border-left: none; padding-left: 0; }
   .fx-subhead { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 
-  .rec-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
-  .rec-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  .rec-btn { min-width: 112px; font-weight: 700; }
+  .rec-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .rec-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .rec-btn { min-width: 104px; font-weight: 700; }
   .rec-btn.armed { background: var(--bg); border-style: dashed; }
   .rec-btn.recording { background: var(--ink); color: var(--bg); }
   .rec-status { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
 
   /* UTILITY PAGE */
-  .util-grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
+  .util-grid { display: grid; grid-template-columns: 330px 1fr; gap: 18px; }
   .preset-list { display: flex; flex-direction: column; gap: 8px; }
   .preset-slot {
     border: 1px solid var(--line-soft); padding: 8px 10px;
@@ -318,9 +328,10 @@
   }
   .toast.show { display: block; }
 
-  @media (max-width: 900px) {
+  @media (max-width: 960px) {
+    .mix-channels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fx-split, .util-grid { grid-template-columns: 1fr; }
-    .mod-row { grid-template-columns: 34px 1fr 1fr; }
+    .mod-row { grid-template-columns: 32px 1fr 1fr; }
   }
   @media (max-width: 720px) {
     .step-grid { grid-template-columns: repeat(4, 1fr); }
@@ -332,17 +343,18 @@
 <div class="app">
   <header class="topbar">
     <div class="transport">
+      <span class="brand-title">MinSeq</span>
       <button id="btnPlay">PLAY</button>
       <div class="ctrl-inline">
         <label for="inpBpm">BPM</label>
-        <input id="inpBpm" class="bpm-input" type="number" min="50" max="190" value="126" />
+        <input id="inpBpm" class="bpm-input" type="number" min="60" max="175" value="126" />
       </div>
       <div class="ctrl-inline">
         <label for="selRoot">KEY</label>
         <select id="selRoot"></select>
       </div>
       <div class="ctrl-inline">
-        <label for="selChord">CHORD</label>
+        <label for="selChord">SCALE</label>
         <select id="selChord"></select>
       </div>
       <span id="clockReadout" class="clock-readout">001:1:1</span>
@@ -357,15 +369,22 @@
 
   <!-- SEQ PAGE -->
   <main id="page-seq" class="page active">
+    <div class="macro-bar">
+      <div class="macro-group">
+        <button id="btnRndAll">RND ALL</button>
+        <button id="btnKeep">KEEP SNAPSHOT</button>
+        <button id="btnUndo" disabled>UNDO</button>
+        <button id="btnEvolve">EVOLVE +1</button>
+      </div>
+      <span class="macro-hint" id="keepStatus">POLYRHYTHM · SHAMANISTIC MINIMAL · 5 LANES</span>
+    </div>
     <div id="seqContainer" class="seq-container"></div>
   </main>
 
   <!-- MIX PAGE -->
   <main id="page-mix" class="page">
     <div class="mix-layout">
-      <div class="mix-channels-scroll">
-        <section class="mix-channels" id="mixChannels"></section>
-      </div>
+      <section class="mix-channels" id="mixChannels"></section>
 
       <section class="section-box">
         <div class="section-title">
@@ -377,11 +396,12 @@
             <div class="ctrl-inline">
               <label for="selRecMode">TARGET</label>
               <select id="selRecMode">
-                <option value="full">FULL MIX (+ ALL 4 STEMS)</option>
-                <option value="lane0">RINGS 01</option>
-                <option value="lane1">RINGS 02</option>
-                <option value="lane2">RINGS 03</option>
-                <option value="lane3">RINGS 04</option>
+                <option value="full">FULL MIX (+ ALL 5 STEMS)</option>
+                <option value="lane0">01 STOMP</option>
+                <option value="lane1">02 BASS</option>
+                <option value="lane2">03 PERC</option>
+                <option value="lane3">04 INDUS</option>
+                <option value="lane4">05 RINGS</option>
               </select>
             </div>
             <div class="ctrl-inline">
@@ -404,7 +424,7 @@
       <div class="fx-split">
         <section class="section-box">
           <div class="section-title">
-            <span>GLOBAL EFFECTS · MASTER BUS</span>
+            <span>MASTER BUS · FILTER &amp; TAPE</span>
             <span class="section-sub">PRE GLUE LIMITER</span>
           </div>
           <div class="fx-groups" id="globalFxControls"></div>
@@ -412,8 +432,8 @@
 
         <section class="section-box">
           <div class="section-title">
-            <span>SEND EFFECTS · AUX RETURN</span>
-            <span class="section-sub">FED BY TRACK FX SENDS</span>
+            <span>SEND EFFECTS · DUB DELAY &amp; ROOM</span>
+            <span class="section-sub">FED BY TRACK SENDS</span>
           </div>
           <div class="fx-groups" id="sendFxControls"></div>
         </section>
@@ -424,7 +444,7 @@
   <!-- UTILITY PAGE -->
   <main id="page-util" class="page">
     <div class="util-grid">
-      <div style="display:flex;flex-direction:column;gap:16px;">
+      <div style="display:flex;flex-direction:column;gap:14px;">
         <section class="section-box">
           <div class="section-title">
             <span>GLOBAL PRESETS</span>
@@ -468,19 +488,37 @@
 
 <script type="module">
 /* ============================================================================
- * 1. CONSTANTS, HARMONIC SCALES & FULL RINGS ENGINE METADATA
+ * 1. CONSTANTS, HARMONIC CONSTRAINTS & 5 DEDICATED ENGINES
  * ==========================================================================*/
 const ROOT_NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-const CHORD_TYPES = {
-  'Minor 9':      [0, 3, 7, 10, 14],
-  'Dorian':       [0, 2, 3, 5, 7, 9, 10],
-  'Minor 11':     [0, 3, 7, 10, 14, 17],
-  'Sus4 / 9':     [0, 5, 7, 10, 14],
+const SCALE_TYPES = {
   'Phrygian':     [0, 1, 3, 5, 7, 8, 10],
+  'Minor':        [0, 2, 3, 5, 7, 8, 10],
+  'Dorian':       [0, 2, 3, 5, 7, 9, 10],
   'Harmonic Min': [0, 2, 3, 5, 7, 8, 11],
-  'Minor Pent':   [0, 3, 5, 7, 10]
+  'Minor Pent':   [0, 3, 5, 7, 10],
+  'Min 9 Cluster':[0, 2, 3, 7, 10]
 };
+
+// Tight non-melodic rhythmic intervals for grooves 01-04
+const RHYTHMIC_INTERVALS = [
+  { semi: 0,  label: 'R' },
+  { semi: 1,  label: '+b2' },
+  { semi: 3,  label: '+b3' },
+  { semi: 5,  label: '+4' },
+  { semi: 7,  label: '+5' },
+  { semi: 10, label: '+b7' },
+  { semi: 12, label: '+8' }
+];
+
+const LANE_DEFS = [
+  { code: '01', name: 'STOMP', engineType: 'stomp', supportsAtonal: true,  turingRow: false, stepTag: 'FLAM'  },
+  { code: '02', name: 'BASS',  engineType: 'bass',  supportsAtonal: false, turingRow: false, stepTag: 'SLIDE' },
+  { code: '03', name: 'PERC',  engineType: 'perc',  supportsAtonal: true,  turingRow: false, stepTag: 'FLAM'  },
+  { code: '04', name: 'INDUS', engineType: 'indus', supportsAtonal: true,  turingRow: false, stepTag: 'FLAM'  },
+  { code: '05', name: 'RINGS', engineType: 'rings', supportsAtonal: false, turingRow: true,  stepTag: 'SLIDE' }
+];
 
 const NOTE_DIVISIONS = [
   { id: '1/4',   label: '1/4',   beats: 1 },
@@ -530,13 +568,86 @@ const DELAY_DIVISIONS = [
   { id: '1/2',  label: '1/2',  beats: 2 }
 ];
 
+const ENGINE_PARAM_DEFS = {
+  stomp: [
+    { key: 'tune',        label: 'Tune Offset',    min: -12,  max: 12,   step: 0.25, unit: 'st' },
+    { key: 'bodyShape',   label: 'Body Sine/Tri',  min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'pitchDrop',   label: 'Pitch Env (DFAM)',min: -1.5, max: 3.5, step: 0.02, unit: 'oct' },
+    { key: 'pitchDecay',  label: 'Pitch Decay',    min: 0.01, max: 0.25, step: 0.002,unit: 's' },
+    { key: 'decay',       label: 'Amp Decay',      min: 0.06, max: 1.00, step: 0.01, unit: 's' },
+    { key: 'fmAmt',       label: 'Cross FM',       min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'fmRatio',     label: 'FM Ratio',       min: 0.5,  max: 4.5,  step: 0.05, unit: '' },
+    { key: 'clickAmt',    label: 'Click / Wood',   min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'clickTone',   label: 'Click Tone',     min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'rumbleAmt',   label: 'Sub Rumble',     min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'rumbleTone',  label: 'Rumble Filter',  min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'cutoff',      label: 'Filter Cutoff',  min: 70,   max: 3800, step: 5,    unit: 'Hz' },
+    { key: 'reso',        label: 'Filter Reso',    min: 0,    max: 0.85, step: 0.01, unit: '' },
+    { key: 'drive',       label: 'Analog Drive',   min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'velToFilter', label: 'Vel -> Filter',  min: 0,    max: 1,    step: 0.01, unit: '' }
+  ],
+  bass: [
+    { key: 'oscMix',      label: 'Sub -> Saw',     min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'fold',        label: 'Wavefolder',     min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'fmAmt',       label: 'FM Grit',        min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'fmRatio',     label: 'FM Ratio',       min: 0.5,  max: 4.0,  step: 0.05, unit: '' },
+    { key: 'cutoff',      label: 'Filter Cutoff',  min: 55,   max: 3200, step: 5,    unit: 'Hz' },
+    { key: 'reso',        label: 'Filter Reso',    min: 0,    max: 0.88, step: 0.01, unit: '' },
+    { key: 'envMod',      label: 'Filter Env Mod', min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'filterDecay', label: 'Filter Decay',   min: 0.02, max: 0.55, step: 0.005,unit: 's' },
+    { key: 'decay',       label: 'Amp Decay',      min: 0.05, max: 0.85, step: 0.01, unit: 's' },
+    { key: 'drive',       label: 'Saturator Drive',min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'glideTime',   label: 'Slide Time',     min: 0.005,max: 0.25, step: 0.002,unit: 's' },
+    { key: 'velToFilter', label: 'Vel -> Filter',  min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'octave',      label: 'Octave',         min: -1,   max: 1,    step: 1,    unit: 'oct' }
+  ],
+  perc: [
+    { key: 'material',    label: 'Skin->Wood->Key',min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'bend',        label: 'Talking Bend',   min: -1,   max: 1,    step: 0.02, unit: '' },
+    { key: 'bendTime',    label: 'Bend Time',      min: 0.01, max: 0.16, step: 0.002,unit: 's' },
+    { key: 'decay',       label: 'Body Decay',     min: 0.02, max: 0.65, step: 0.005,unit: 's' },
+    { key: 'rattleAmt',   label: 'Rattle / Brush', min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'rattleTone',  label: 'Rattle Tone',    min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'tone',        label: 'Brightness',     min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'drive',       label: 'Organic Grit',   min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'stereoSpread',label: 'Stereo Spread',  min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'octave',      label: 'Octave',         min: -1,   max: 2,    step: 1,    unit: 'oct' }
+  ],
+  indus: [
+    { key: 'clangRatio',  label: 'Clang Ratio',    min: 1.1,  max: 7.73, step: 0.03, unit: '' },
+    { key: 'fmAmt',       label: 'Clang FM',       min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'combAmt',     label: 'Comb Pipe Mix',  min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'combFb',      label: 'Comb Feedback',  min: 0,    max: 0.90, step: 0.01, unit: '' },
+    { key: 'crumble',     label: 'Crumble Dust',   min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'filterFreq',  label: 'Filter Freq',    min: 220,  max: 9000, step: 15,   unit: 'Hz' },
+    { key: 'filterQ',     label: 'Filter Reso Q',  min: 0.5,  max: 11,   step: 0.1,  unit: '' },
+    { key: 'decay',       label: 'Decay',          min: 0.02, max: 0.85, step: 0.005,unit: 's' },
+    { key: 'drive',       label: 'Crush / Drive',  min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'stereoSpread',label: 'Stereo Spread',  min: 0,    max: 1,    step: 0.01, unit: '' },
+    { key: 'octave',      label: 'Octave',         min: -1,   max: 2,    step: 1,    unit: 'oct' }
+  ],
+  rings: [
+    { key: 'structure',   label: 'Structure',      min: 0,    max: 1,    step: 0.005,unit: '' },
+    { key: 'brightness',  label: 'Brightness',     min: 0,    max: 1,    step: 0.005,unit: '' },
+    { key: 'damping',     label: 'Damping / Tail', min: 0,    max: 1,    step: 0.005,unit: '' },
+    { key: 'position',    label: 'Position',       min: 0,    max: 1,    step: 0.005,unit: '' },
+    { key: 'fmAmt',       label: 'Cross FM',       min: 0,    max: 1,    step: 0.005,unit: '' },
+    { key: 'dispersion',  label: 'Dispersion',     min: 0,    max: 1,    step: 0.005,unit: '' },
+    { key: 'exciterTone', label: 'Exciter Hard',   min: 0,    max: 1,    step: 0.005,unit: '' },
+    { key: 'noiseMix',    label: 'Air / Grit',     min: 0,    max: 1,    step: 0.005,unit: '' },
+    { key: 'stereoSpread',label: 'Stereo Spread',  min: 0,    max: 1,    step: 0.005,unit: '' },
+    { key: 'glideTime',   label: 'Legato Glide',   min: 0.005,max: 0.30, step: 0.002,unit: 's' },
+    { key: 'polyphony',   label: 'Polyphony',      min: 1,    max: 4,    step: 1,    unit: 'v' },
+    { key: 'octave',      label: 'Octave',         min: -1,   max: 2,    step: 1,    unit: 'oct' }
+  ]
+};
+
 const RINGS_MODELS = [
   { value: 'modal',       label: 'MODAL RESONATOR' },
   { value: 'string',      label: 'KARPLUS STRING' },
   { value: 'sympathetic', label: 'SYMPATHETIC STRINGS' },
   { value: 'fm_reso',     label: 'FM + RESONATOR' }
 ];
-
 const RINGS_EXCITERS = [
   { value: 'mallet', label: 'MALLET' },
   { value: 'pluck',  label: 'PLUCK' },
@@ -545,87 +656,59 @@ const RINGS_EXCITERS = [
   { value: 'dust',   label: 'DUST' }
 ];
 
-const RINGS_PARAMS = [
-  { key: 'structure',    label: 'Structure',     min: 0,     max: 1,    step: 0.005, unit: '' },
-  { key: 'brightness',   label: 'Brightness',    min: 0,     max: 1,    step: 0.005, unit: '' },
-  { key: 'damping',      label: 'Damping / Tail',min: 0,     max: 1,    step: 0.005, unit: '' },
-  { key: 'position',     label: 'Position',      min: 0,     max: 1,    step: 0.005, unit: '' },
-  { key: 'fmAmt',        label: 'Cross FM / Clang', min: 0,  max: 1,    step: 0.005, unit: '' },
-  { key: 'dispersion',   label: 'Dispersion',    min: 0,     max: 1,    step: 0.005, unit: '' },
-  { key: 'exciterTone',  label: 'Exciter Hard',  min: 0,     max: 1,    step: 0.005, unit: '' },
-  { key: 'noiseMix',     label: 'Air / Bow Grit',min: 0,     max: 1,    step: 0.005, unit: '' },
-  { key: 'pitchEnv',     label: 'Pitch Env',     min: -1,    max: 1,    step: 0.01,  unit: '' },
-  { key: 'pitchEnvTime', label: 'Pitch Env Time',min: 0.005, max: 0.30, step: 0.002, unit: 's' },
-  { key: 'stereoSpread', label: 'Stereo Spread', min: 0,     max: 1,    step: 0.005, unit: '' },
-  { key: 'subMix',       label: 'Sub Fundamental',min: 0,    max: 1,    step: 0.005, unit: '' },
-  { key: 'glideTime',    label: 'Legato Glide',  min: 0.005, max: 0.35, step: 0.002, unit: 's' },
-  { key: 'polyphony',    label: 'Polyphony',     min: 1,     max: 4,    step: 1,     unit: 'v' },
-  { key: 'octave',       label: 'Engine Octave', min: -2,    max: 2,    step: 1,     unit: 'oct' }
+const VEL_LEVELS = [
+  { id: 0, label: 'GHST', val: 0.42 },
+  { id: 1, label: 'MED',  val: 0.74 },
+  { id: 2, label: 'ACC',  val: 1.00 }
 ];
 
-const MIX_BAND_MODES = [
-  { id: 'b1',  label: 'BAND 1 · SUB',  hp: 20,   lp: 125 },
-  { id: 'b2',  label: 'BAND 2 · LOW',  hp: 120,  lp: 520 },
-  { id: 'b3',  label: 'BAND 3 · MID',  hp: 520,  lp: 3100 },
-  { id: 'b4',  label: 'BAND 4 · HIGH', hp: 3200, lp: 16500 },
-  { id: 'off', label: 'BAND · OFF',    hp: 18,   lp: 20000 }
-];
-
-const LANE_CODES = ['01', '02', '03', '04'];
-
-function getModTargetsForRow() {
-  return [
-    { id: 'none',            label: '— Off —',               min: 0,  max: 1 },
-    { id: 'seq.drift',       label: 'SEQ Turing Drift',      min: 0,  max: 1 },
-    { id: 'seq.gateDensity', label: 'SEQ Gate Density',      min: 0,  max: 1 },
-    { id: 'seq.legatoProb',  label: 'SEQ Legato Prob',       min: 0,  max: 1 },
-    { id: 'seq.stepLength',  label: 'SEQ Step Length',       min: 1,  max: 8 },
-    { id: 'seq.pitchSpread', label: 'SEQ Pitch Offset',      min: -1, max: 1 },
-    { id: 'seq.accent',      label: 'SEQ Dynamic Accent',    min: 0,  max: 1 },
-    ...RINGS_PARAMS.filter(p => p.key !== 'polyphony' && p.key !== 'octave').map(p => ({
-      id: `eng.${p.key}`, label: `ENG ${p.label}`, min: p.min, max: p.max
-    })),
-    { id: 'mix.volume',      label: 'MIX Track Volume',      min: 0,  max: 1.2 },
-    { id: 'mix.pan',         label: 'MIX Track Pan',         min: -1, max: 1 },
-    { id: 'mix.send',        label: 'MIX FX Send Amount',    min: 0,  max: 1 },
-    { id: 'mix.duckDepth',   label: 'MIX Duck Depth',        min: 0,  max: 1 }
-  ];
-}
-
-const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function midiToNoteName(midi) {
   return `${ROOT_NOTES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
 }
 
+function getModTargetsForRow(rowIndex) {
+  const engineType = LANE_DEFS[rowIndex].engineType;
+  const engParams = ENGINE_PARAM_DEFS[engineType].filter(p => p.key !== 'polyphony' && p.key !== 'octave');
+  return [
+    { id: 'none',            label: '— Off —',               min: 0,  max: 1 },
+    { id: 'seq.swing',       label: 'SEQ Swing',             min: 0,  max: 0.75 },
+    { id: 'seq.wonk',        label: 'SEQ Wonk Jitter',       min: 0,  max: 1 },
+    { id: 'seq.stepLength',  label: 'SEQ Step Length',       min: 1,  max: 8 },
+    { id: 'seq.drift',       label: 'SEQ Turing Drift',      min: 0,  max: 1 },
+    { id: 'seq.gateDensity', label: 'SEQ Gate Density',      min: 0,  max: 1 },
+    { id: 'seq.pitchSpread', label: 'SEQ Pitch Offset',      min: -1, max: 1 },
+    ...engParams.map(p => ({ id: `eng.${p.key}`, label: `ENG ${p.label}`, min: p.min, max: p.max })),
+    { id: 'mix.volume',      label: 'MIX Track Volume',      min: 0,  max: 1.2 },
+    { id: 'mix.pan',         label: 'MIX Track Pan',         min: -1, max: 1 },
+    { id: 'mix.send',        label: 'MIX FX Send',           min: 0,  max: 1 },
+    { id: 'mix.duckDepth',   label: 'MIX Duck Depth',        min: 0,  max: 1 }
+  ];
+}
+
 /* ============================================================================
- * 2. AUDIOWORKLET: 4-VOICE POLYPHONIC RINGS RESONATOR + 5-BUS RECORDER
+ * 2. PURE WEBAUDIO WORKLET: 5 SPECIALIZED ENGINES + 6-BUS STEM RECORDER
  * ==========================================================================*/
 const INLINE_WORKLET_CODE = `
-class RingsResonatorProcessor extends AudioWorkletProcessor {
-  constructor() {
+class MinSeqEngineProcessor extends AudioWorkletProcessor {
+  constructor(options) {
     super();
     this.sr = sampleRate;
+    this.engineType = (options.processorOptions && options.processorOptions.engineType) || 'stomp';
     this.events = [];
-    this.params = {
-      model: 'modal', exciter: 'mallet',
-      structure: 0.35, brightness: 0.55, damping: 0.55, position: 0.35,
-      fmAmt: 0.08, dispersion: 0.22, exciterTone: 0.45, noiseMix: 0.25,
-      pitchEnv: 0.0, pitchEnvTime: 0.04, stereoSpread: 0.5, subMix: 0.15,
-      glideTime: 0.06, polyphony: 4, octave: 0
-    };
+    this.params = {};
     this.voices = Array.from({ length: 4 }, () => this._createVoice());
     this.nextVoiceCursor = 0;
     this.dcX1L = 0; this.dcY1L = 0;
     this.dcX1R = 0; this.dcY1R = 0;
-    this.noiseSeed = 133791;
+    this.seed = 987651 + Math.floor(Math.random() * 10000);
 
     this.port.onmessage = (e) => {
       const d = e.data;
       if (!d) return;
-      if (d.type === 'params') {
-        Object.assign(this.params, d.params);
-      } else if (d.type === 'trigger') {
+      if (d.type === 'params') Object.assign(this.params, d.params);
+      else if (d.type === 'trigger') {
         this.events.push(d);
         if (this.events.length > 64) this.events.shift();
       }
@@ -633,92 +716,98 @@ class RingsResonatorProcessor extends AudioWorkletProcessor {
   }
 
   _rand() {
-    this.noiseSeed = (this.noiseSeed * 1664525 + 1013904223) >>> 0;
-    return (this.noiseSeed / 4294967296) * 2 - 1;
+    this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
+    return (this.seed / 4294967296) * 2 - 1;
   }
 
   _createVoice() {
     return {
-      active: false,
-      age: 0,
-      freq: 220,
-      targetFreq: 220,
-      vel: 0,
-      envTime: 0,
-      pitchTimer: 0,
-      phase0: 0,
-      phase1: 0,
-      subEnv: 0,
-      noiseLp: 0,
-      // 8 Cytomic SVF modes
-      ic1: new Float32Array(8),
-      ic2: new Float32Array(8),
-      // 4 Waveguide delay lines (for String & Sympathetic)
+      active: false, age: 0, t: 0,
+      freq: 110, targetFreq: 110, vel: 0.8,
+      p0: 0, p1: 0, p2: 0,
+      noiseLp: 0, rumbleLp: 0, shHold: 0, shCount: 0,
+      // 24dB dual SVF states
+      svf1Ic1: 0, svf1Ic2: 0, svf2Ic1: 0, svf2Ic2: 0,
+      // Rings / Perc / Indus modal & waveguide buffers
+      ic1: new Float32Array(8), ic2: new Float32Array(8),
       strBufs: [new Float32Array(4096), new Float32Array(4096), new Float32Array(4096), new Float32Array(4096)],
-      strIdx: new Int32Array(4),
-      strLp: new Float32Array(4),
-      strApX: new Float32Array(4),
-      strApY: new Float32Array(4),
-      posDelayBuf: new Float32Array(512),
-      posDelayIdx: 0
+      strIdx: new Int32Array(4), strLp: new Float32Array(4),
+      strApX: new Float32Array(4), strApY: new Float32Array(4),
+      combBuf: new Float32Array(4096), combIdx: 0,
+      rumbleBuf: new Float32Array(2560), rumbleIdx: 0,
+      posBuf: new Float32Array(512), posIdx: 0
     };
   }
 
-  _triggerVoice(ev) {
-    const p = ev.params || this.params;
-    Object.assign(this.params, p);
-    const poly = Math.max(1, Math.min(4, Math.round(p.polyphony || 4)));
-    const fHz = Math.max(24, Math.min(9500, ev.freq * Math.pow(2, p.octave || 0)));
+  _svf(x, fc, Q, mode, ic1, ic2) {
+    const f = Math.max(22, Math.min(this.sr * 0.40, fc));
+    const q = Math.max(0.5, Math.min(14.0, Q));
+    const g = Math.tan(Math.PI * f / this.sr);
+    const k = 1.0 / q;
+    const a1 = 1.0 / (1.0 + g * (g + k));
+    const a2 = g * a1;
+    const a3 = g * a2;
+    const v3 = x - ic2;
+    const v1 = a1 * ic1 + a2 * v3;
+    const v2 = ic2 + a2 * ic1 + a3 * v3;
+    const nic1 = 2.0 * v1 - ic1;
+    const nic2 = 2.0 * v2 - ic2;
+    let out = v2;
+    if (mode === 'bp') out = v1;
+    else if (mode === 'hp') out = x - k * v1 - v2;
+    else if (mode === 'notch') out = x - k * v1;
+    return [out, nic1, nic2];
+  }
 
-    // If legato or mono choke, glide the most recent voice
-    let v = null;
-    if (ev.legato) {
+  _triggerVoice(ev) {
+    if (ev.params) Object.assign(this.params, ev.params);
+    const p = this.params;
+    const et = this.engineType;
+    const poly = et === 'rings' ? Math.max(1, Math.min(4, Math.round(p.polyphony || 4)))
+               : (et === 'perc' || et === 'indus') ? 2 : 1;
+
+    const oct = et === 'stomp' ? 0 : (p.octave || 0);
+    const fHz = Math.max(24, Math.min(9000, ev.freq * Math.pow(2, oct)));
+
+    // Legato glide for Bass & Rings
+    if (ev.legato && (et === 'bass' || et === 'rings')) {
       let newest = this.voices[0];
       for (let i = 1; i < poly; i++) {
         if (this.voices[i].active && this.voices[i].age < newest.age) newest = this.voices[i];
       }
       if (newest && newest.active) {
         newest.targetFreq = fHz;
-        newest.vel = Math.max(newest.vel * 0.6, ev.vel);
-        newest.envTime = Math.min(newest.envTime, 0.012);
+        newest.vel = Math.max(newest.vel * 0.65, ev.vel);
+        newest.t = Math.min(newest.t, 0.015);
         return;
       }
     }
 
-    // Find inactive voice or steal oldest within polyphony limit
+    let v = null;
     for (let i = 0; i < poly; i++) {
       const idx = (this.nextVoiceCursor + i) % poly;
       if (!this.voices[idx].active) { v = this.voices[idx]; this.nextVoiceCursor = (idx + 1) % poly; break; }
     }
     if (!v) {
-      let oldestIdx = 0;
-      for (let i = 1; i < poly; i++) {
-        if (this.voices[i].age > this.voices[oldestIdx].age) oldestIdx = i;
-      }
-      v = this.voices[oldestIdx];
-      this.nextVoiceCursor = (oldestIdx + 1) % poly;
+      let oldest = 0;
+      for (let i = 1; i < poly; i++) if (this.voices[i].age > this.voices[oldest].age) oldest = i;
+      v = this.voices[oldest];
+      this.nextVoiceCursor = (oldest + 1) % poly;
     }
 
     v.active = true;
     v.age = 0;
+    v.t = 0;
     v.freq = fHz;
     v.targetFreq = fHz;
     v.vel = ev.vel;
-    v.envTime = 0;
-    v.pitchTimer = 0;
-    v.subEnv = 0;
-    // Gently zero delay buffers only if inactive so we avoid clicks
-    if (v.age > this.sr * 2) {
-      for (let s = 0; s < 4; s++) v.strBufs[s].fill(0);
-    }
+    if (et === 'stomp' || et === 'perc') v.p0 = 0; // phase reset for punchy transients
   }
 
-  _modalRatios(structure, modeIdx) {
-    // Smoothly morph between harmonic string/tube, wooden bar, and metallic bell/glass
-    const m = modeIdx + 1;
-    const harmonic = m;
-    const wood = [1.0, 2.0, 2.756, 4.0, 5.404, 6.9, 8.93, 11.2][modeIdx];
-    const bell = [1.0, 1.505, 2.0, 2.414, 2.987, 4.12, 5.43, 6.89][modeIdx];
+  _modalRatios(structure, m) {
+    const harmonic = m + 1;
+    const wood = [1.0, 2.0, 2.756, 4.0, 5.404, 6.9, 8.93, 11.2][m];
+    const bell = [1.0, 1.505, 2.0, 2.414, 2.987, 4.12, 5.43, 6.89][m];
     if (structure < 0.5) {
       const t = structure * 2;
       return harmonic * (1 - t) + wood * t;
@@ -730,240 +819,328 @@ class RingsResonatorProcessor extends AudioWorkletProcessor {
   process(inputs, outputs) {
     const out = outputs[0];
     if (!out || out.length < 2) return true;
-    const outL = out[0];
-    const outR = out[1];
-    const sr = this.sr;
-    const invSr = 1.0 / sr;
+    const outL = out[0], outR = out[1];
+    const sr = this.sr, invSr = 1.0 / sr;
     const blockStart = currentTime;
-    const blockEnd = blockStart + outL.length * invSr;
     const p = this.params;
+    const et = this.engineType;
 
-    // Sort pending events in block
     for (let i = 0; i < outL.length; i++) {
       const sampleTime = blockStart + i * invSr;
       while (this.events.length > 0 && this.events[0].time <= sampleTime + 0.0001) {
         this._triggerVoice(this.events.shift());
       }
 
-      let sumL = 0;
-      let sumR = 0;
+      let sumL = 0, sumR = 0;
 
       for (let vi = 0; vi < 4; vi++) {
         const v = this.voices[vi];
         if (!v.active) continue;
-
         v.age++;
-        v.envTime += invSr;
-        v.pitchTimer += invSr;
+        v.t += invSr;
+        const t = v.t;
+        const rnd = this._rand();
 
-        // Smooth legato glide
-        const glideCoeff = 1.0 - Math.exp(-invSr / Math.max(0.004, p.glideTime));
-        v.freq += (v.targetFreq - v.freq) * glideCoeff;
+        if (et === 'stomp') {
+          // DFAM-INSPIRED EXPERIMENTAL BASSDRUM + RUMBLE TANK
+          const baseHz = v.freq * Math.pow(2, (p.tune || 0) / 12);
+          const pDrop = p.pitchDrop ?? 1.8;
+          const pDec = Math.max(0.008, p.pitchDecay ?? 0.055);
+          const pEnv = Math.exp(-t / pDec);
+          const curHz = Math.max(24, Math.min(sr * 0.35, baseHz * Math.pow(2, pDrop * pEnv)));
 
-        // Pitch envelope
-        const pEnvAmt = p.pitchEnv || 0;
-        const pDecay = Math.exp(-v.pitchTimer / Math.max(0.005, p.pitchEnvTime));
-        const curFreq = Math.max(22, Math.min(sr * 0.40, v.freq * (1.0 + pEnvAmt * 1.4 * pDecay)));
+          const fmHz = curHz * (p.fmRatio ?? 1.5);
+          v.p1 = (v.p1 + fmHz * invSr) % 1;
+          const fmMod = Math.sin(2 * Math.PI * v.p1) * (p.fmAmt ?? 0.12) * Math.exp(-t / 0.045) * 2.5;
 
-        // Exciter generation
-        let exc = 0;
-        const rawNoise = this._rand();
-        const lpCut = 0.03 + p.exciterTone * 0.72;
-        v.noiseLp += (rawNoise - v.noiseLp) * lpCut;
-        const t = v.envTime;
+          v.p0 = (v.p0 + curHz * invSr) % 1;
+          const sine = Math.sin(2 * Math.PI * v.p0 + fmMod);
+          const tri = 1 - 4 * Math.abs(Math.round(v.p0 - 0.25) - (v.p0 - 0.25));
+          const body = sine * (1 - (p.bodyShape ?? 0.2)) + tri * (p.bodyShape ?? 0.2);
 
-        if (p.exciter === 'mallet') {
-          const malletDur = 0.0015 + (1 - p.exciterTone) * 0.011;
-          if (t < malletDur) {
-            exc = Math.sin(Math.PI * (t / malletDur)) * 0.75;
+          // Click / Wood transient
+          const clickEnv = Math.exp(-t / (0.002 + (1 - (p.clickTone ?? 0.5)) * 0.008));
+          v.noiseLp += (rnd - v.noiseLp) * (0.08 + (p.clickTone ?? 0.5) * 0.7);
+          const click = (Math.sin(2 * Math.PI * (800 + (p.clickTone ?? 0.5) * 2200) * t) * 0.45 + v.noiseLp * 0.85) * clickEnv * (p.clickAmt ?? 0.45);
+
+          const ampDec = Math.max(0.04, p.decay ?? 0.28);
+          const att = Math.min(1, t / 0.0018);
+          const ampEnv = att * Math.exp(-t / ampDec);
+          const dryHit = (body * ampEnv + click) * v.vel;
+
+          // Sub-Rumble Tank (dark filtered tail feeding delayed feedback)
+          const rAmt = p.rumbleAmt ?? 0.25;
+          let rumble = 0;
+          if (rAmt > 0.01) {
+            const rIdx = v.rumbleIdx;
+            const dSamps = 1400 + Math.floor((p.rumbleTone ?? 0.4) * 900);
+            const rRead = (rIdx - dSamps + 2560) % 2560;
+            const rFb = v.rumbleBuf[rRead] * (0.45 + rAmt * 0.35);
+            const rIn = dryHit * 0.35 + rnd * 0.08 * ampEnv + rFb;
+            v.rumbleLp += (rIn - v.rumbleLp) * (0.008 + (p.rumbleTone ?? 0.4) * 0.032);
+            v.rumbleBuf[rIdx] = Math.tanh(v.rumbleLp * 1.4);
+            v.rumbleIdx = (rIdx + 1) % 2560;
+            // Slight transient duck so punch remains crystal clear
+            const rDuck = Math.min(1, t / 0.045);
+            rumble = v.rumbleLp * rAmt * rDuck * 0.9;
           }
-          if (t < malletDur * 1.8) {
-            exc += v.noiseLp * p.noiseMix * 0.45 * Math.sin(Math.PI * (t / (malletDur * 1.8)));
+
+          // 24dB Saturated Filter + Drive
+          const drv = 1 + (p.drive ?? 0.25) * 3.2;
+          const raw = Math.tanh((dryHit + rumble) * drv);
+          const fc = (p.cutoff ?? 900) * (1 + v.vel * (p.velToFilter ?? 0.5) * 1.6);
+          const Q = 0.7 + (p.reso ?? 0.2) * 5.5;
+          const [f1, a1, a2] = this._svf(raw, fc, Q, 'lp', v.svf1Ic1, v.svf1Ic2);
+          v.svf1Ic1 = a1; v.svf1Ic2 = a2;
+          const [f2, b1, b2] = this._svf(Math.tanh(f1 * 1.1), fc, Q * 0.85, 'lp', v.svf2Ic1, v.svf2Ic2);
+          v.svf2Ic1 = b1; v.svf2Ic2 = b2;
+
+          sumL += f2 * 0.85;
+          sumR += f2 * 0.85;
+          if (t > ampDec * 4.5 + (rAmt > 0.05 ? 0.55 : 0.1)) v.active = false;
+        }
+
+        else if (et === 'bass') {
+          // WONKY / HYPNOTIC MINIMAL BASSLINE
+          const glideCoeff = 1.0 - Math.exp(-invSr / Math.max(0.004, p.glideTime ?? 0.06));
+          v.freq += (v.targetFreq - v.freq) * glideCoeff;
+          const curHz = Math.max(24, Math.min(sr * 0.35, v.freq));
+
+          v.p0 = (v.p0 + curHz * invSr) % 1;
+          v.p1 = (v.p1 + curHz * (p.fmRatio ?? 2.0) * invSr) % 1;
+          const fm = Math.sin(2 * Math.PI * v.p1) * (p.fmAmt ?? 0.12) * 2.2;
+          const sub = Math.sin(2 * Math.PI * v.p0 + fm);
+          const saw = (v.p0 * 2 - 1);
+          let osc = sub * (1 - (p.oscMix ?? 0.35)) + saw * (p.oscMix ?? 0.35);
+
+          // Wavefolder
+          const foldGain = 1 + (p.fold ?? 0.15) * 4.2;
+          osc = Math.sin(osc * foldGain);
+
+          const ampDec = Math.max(0.04, p.decay ?? 0.24);
+          const att = Math.min(1, t / 0.003);
+          const ampEnv = att * Math.exp(-t / ampDec);
+
+          const fDec = Math.max(0.015, p.filterDecay ?? 0.14);
+          const fEnv = Math.exp(-t / fDec);
+          const baseFc = p.cutoff ?? 280;
+          const modAmt = 1 + (p.envMod ?? 0.65) * 7.5 * fEnv + v.vel * (p.velToFilter ?? 0.6) * 2.5;
+          const fc = baseFc * modAmt;
+          const Q = 0.7 + (p.reso ?? 0.35) * 7.5;
+
+          const sig = Math.tanh(osc * (1 + (p.drive ?? 0.2) * 2.5)) * ampEnv * v.vel;
+          const [f1, a1, a2] = this._svf(sig, fc, Q, 'lp', v.svf1Ic1, v.svf1Ic2);
+          v.svf1Ic1 = a1; v.svf1Ic2 = a2;
+          const [f2, b1, b2] = this._svf(Math.tanh(f1 * 1.15), fc, Q * 0.8, 'lp', v.svf2Ic1, v.svf2Ic2);
+          v.svf2Ic1 = b1; v.svf2Ic2 = b2;
+
+          sumL += f2 * 0.72;
+          sumR += f2 * 0.72;
+          if (t > ampDec * 5.0 + 0.08) v.active = false;
+        }
+
+        else if (et === 'perc') {
+          // SHAMANISTIC PERCUSSION (SKIN -> WOOD -> KEY + RATTLE)
+          const bend = p.bend ?? 0.35;
+          const bDec = Math.max(0.01, p.bendTime ?? 0.045);
+          const curHz = Math.max(40, Math.min(sr * 0.35, v.freq * Math.pow(2, bend * 0.85 * Math.exp(-t / bDec))));
+
+          const mat = p.material ?? 0.45;
+          const ratios = mat < 0.5
+            ? [1.0, 1.58 * (1 - mat) + 2.76 * mat]   // Skin -> Wood
+            : [1.0, 2.76 * (1 - (mat - 0.5) * 2) + 3.98 * ((mat - 0.5) * 2)]; // Wood -> Key
+
+          const excDur = 0.002 + (1 - (p.tone ?? 0.5)) * 0.006;
+          let exc = 0;
+          if (t < excDur) exc = Math.sin(Math.PI * (t / excDur)) * 0.8;
+
+          // Rattle / Brush burst
+          const rAmt = p.rattleAmt ?? 0.25;
+          let rattle = 0;
+          if (rAmt > 0.01) {
+            const rDec = 0.02 + (p.decay ?? 0.16) * 0.55;
+            const rEnv = Math.exp(-t / rDec) * Math.min(1, t / 0.003);
+            const rFc = 1800 + (p.rattleTone ?? 0.55) * 7500;
+            const [rf, ra1, ra2] = this._svf(rnd * rEnv * rAmt * v.vel, rFc, 2.8, 'bp', v.svf1Ic1, v.svf1Ic2);
+            v.svf1Ic1 = ra1; v.svf1Ic2 = ra2;
+            rattle = rf * 0.65;
           }
-        } else if (p.exciter === 'pluck') {
-          const pluckDur = 0.002 + (1 - p.exciterTone) * 0.009;
-          if (t < pluckDur) {
-            const env = 1.0 - (t / pluckDur);
-            exc = (v.noiseLp * (0.4 + p.noiseMix * 0.8) + Math.sin(Math.PI * env) * 0.5) * env;
+
+          const bodyDec = Math.max(0.02, p.decay ?? 0.16);
+          let vL = 0, vR = 0;
+          const spread = p.stereoSpread ?? 0.45;
+          for (let m = 0; m < 2; m++) {
+            const mHz = Math.min(sr * 0.40, curHz * ratios[m]);
+            const Q = Math.max(4, Math.min(400, bodyDec * Math.PI * mHz / (m === 0 ? 5.5 : 8.5)));
+            const [mo, m1, m2] = this._svf(exc * v.vel * (m === 0 ? 1.0 : 0.45 + (p.tone ?? 0.5) * 0.45), mHz, Q, 'bp', v.ic1[m], v.ic2[m]);
+            v.ic1[m] = m1; v.ic2[m] = m2;
+            const pan = (m === 0 ? -0.5 : 0.5) * spread;
+            vL += mo * (0.5 - pan * 0.5);
+            vR += mo * (0.5 + pan * 0.5);
           }
-        } else if (p.exciter === 'strike') {
-          const d1 = 0.0012 + (1 - p.exciterTone) * 0.005;
-          if (t < d1) exc = Math.sin(Math.PI * (t / d1)) * 0.9;
-          else if (t > 0.006 && t < 0.006 + d1) exc = Math.sin(Math.PI * ((t - 0.006) / d1)) * 0.35;
-          if (t < 0.018) exc += v.noiseLp * p.noiseMix * 0.5 * Math.exp(-t / 0.004);
-        } else if (p.exciter === 'bow') {
-          const bowLen = 0.12 + p.damping * 0.9;
-          if (t < bowLen) {
-            const att = Math.min(1.0, t / 0.045);
-            const rel = Math.max(0.0, 1.0 - Math.max(0, t - bowLen * 0.35) / (bowLen * 0.65));
-            exc = (v.noiseLp * (0.35 + p.noiseMix * 0.65) + rawNoise * 0.08 * p.exciterTone) * att * rel * 0.22;
+
+          const drv = 1 + (p.drive ?? 0.15) * 2.5;
+          sumL += Math.tanh((vL * 0.9 + rattle) * drv) * 0.72;
+          sumR += Math.tanh((vR * 0.9 - rattle * spread * 0.4 + rattle * (1 - spread * 0.4)) * drv) * 0.72;
+          if (t > bodyDec * 4.5 + 0.12) v.active = false;
+        }
+
+        else if (et === 'indus') {
+          // INDUSTRIAL / CRUMBLING TEXTURE (CLANG FM + COMB PIPE + CRUMBLE DUST)
+          const ampDec = Math.max(0.02, p.decay ?? 0.22);
+          const att = Math.min(1, t / 0.0015);
+          const env = att * Math.exp(-t / ampDec);
+
+          const cHz = Math.max(45, Math.min(sr * 0.35, v.freq));
+          v.p0 = (v.p0 + cHz * invSr) % 1;
+          v.p1 = (v.p1 + cHz * (p.clangRatio ?? 2.71) * invSr) % 1;
+          const fmMod = Math.sin(2 * Math.PI * v.p1) * (p.fmAmt ?? 0.65) * 6.5 * Math.exp(-t / (ampDec * 0.65));
+          const clang = Math.sin(2 * Math.PI * v.p0 + fmMod) * env * 0.45;
+
+          // Decimated Crumble Dust
+          const crumble = p.crumble ?? 0.45;
+          if (++v.shCount >= Math.floor(4 + (1 - crumble) * 26)) {
+            v.shCount = 0;
+            v.shHold = rnd * (Math.abs(rnd) > (0.62 - crumble * 0.45) ? 1.0 : 0.12);
           }
-        } else { // dust
-          const dustWin = 0.08 + p.damping * 0.85;
-          if (t < dustWin) {
-            const prob = 0.002 + p.exciterTone * 0.018;
-            if ((this._rand() + 1) * 0.5 < prob) {
-              exc = rawNoise * (0.45 + p.noiseMix * 0.55);
+          const dust = v.shHold * crumble * env * 0.75;
+
+          const rawMix = (clang + dust) * v.vel;
+
+          // Short Tuned Comb Pipe
+          const cMix = p.combAmt ?? 0.45;
+          let piped = rawMix;
+          if (cMix > 0.01) {
+            const dSamps = Math.max(8, Math.min(4000, Math.round(sr / Math.max(50, cHz * 1.5))));
+            const rIdx = (v.combIdx - dSamps + 4096) % 4096;
+            const cSample = rawMix + v.combBuf[rIdx] * Math.min(0.91, p.combFb ?? 0.62);
+            v.combBuf[v.combIdx] = Math.tanh(cSample);
+            v.combIdx = (v.combIdx + 1) % 4096;
+            piped = rawMix * (1 - cMix) + cSample * cMix;
+          }
+
+          const drv = 1 + (p.drive ?? 0.35) * 4.0;
+          const sat = Math.tanh(piped * drv);
+          const [fOut, a1, a2] = this._svf(sat, p.filterFreq ?? 2400, p.filterQ ?? 3.5, 'bp', v.svf1Ic1, v.svf1Ic2);
+          v.svf1Ic1 = a1; v.svf1Ic2 = a2;
+
+          const spread = (p.stereoSpread ?? 0.65) * 0.5;
+          sumL += fOut * (0.5 + spread) * 0.85;
+          sumR += (fOut * (0.5 - spread) + sat * 0.12 * spread) * 0.85;
+          if (t > ampDec * 5.0 + 0.15) v.active = false;
+        }
+
+        else {
+          // RINGS (TURING MACHINE MELODIC BITS & BOOPS)
+          const glideCoeff = 1.0 - Math.exp(-invSr / Math.max(0.004, p.glideTime ?? 0.05));
+          v.freq += (v.targetFreq - v.freq) * glideCoeff;
+          const curHz = Math.max(40, Math.min(sr * 0.38, v.freq));
+
+          const lpCut = 0.03 + (p.exciterTone ?? 0.45) * 0.72;
+          v.noiseLp += (rnd - v.noiseLp) * lpCut;
+          let exc = 0;
+          const excType = p.exciter || 'mallet';
+          if (excType === 'mallet') {
+            const d = 0.0015 + (1 - (p.exciterTone ?? 0.45)) * 0.01;
+            if (t < d) exc = Math.sin(Math.PI * (t / d)) * 0.75 + v.noiseLp * (p.noiseMix ?? 0.2) * 0.35;
+          } else if (excType === 'pluck') {
+            const d = 0.002 + (1 - (p.exciterTone ?? 0.45)) * 0.009;
+            if (t < d) { const e = 1 - t / d; exc = (v.noiseLp * 0.7 + Math.sin(Math.PI * e) * 0.5) * e; }
+          } else if (excType === 'strike') {
+            const d = 0.0012 + (1 - (p.exciterTone ?? 0.45)) * 0.005;
+            if (t < d) exc = Math.sin(Math.PI * (t / d)) * 0.9;
+            else if (t > 0.006 && t < 0.006 + d) exc = Math.sin(Math.PI * ((t - 0.006) / d)) * 0.35;
+          } else if (excType === 'bow') {
+            const bl = 0.12 + (p.damping ?? 0.5) * 0.8;
+            if (t < bl) {
+              const att = Math.min(1, t / 0.04), rel = Math.max(0, 1 - Math.max(0, t - bl * 0.35) / (bl * 0.65));
+              exc = v.noiseLp * (0.35 + (p.noiseMix ?? 0.2) * 0.65) * att * rel * 0.22;
+            }
+          } else {
+            if (t < 0.1 + (p.damping ?? 0.5) * 0.8 && (rnd + 1) * 0.5 < 0.002 + (p.exciterTone ?? 0.45) * 0.016) {
+              exc = rnd * 0.65;
             }
           }
-        }
 
-        // Position comb filter on exciter (authentic strike/pluck position coloring)
-        v.posDelayBuf[v.posDelayIdx] = exc;
-        const posSamps = Math.max(1, Math.min(500, Math.round((sr / Math.max(40, curFreq)) * (0.04 + p.position * 0.45))));
-        const posRead = (v.posDelayIdx - posSamps + 512) % 512;
-        const posExc = (exc - v.posDelayBuf[posRead] * 0.68) * v.vel;
-        v.posDelayIdx = (v.posDelayIdx + 1) % 512;
+          v.posBuf[v.posIdx] = exc;
+          const posSamps = Math.max(1, Math.min(500, Math.round((sr / curHz) * (0.04 + (p.position ?? 0.35) * 0.45))));
+          const posExc = (exc - v.posBuf[(v.posIdx - posSamps + 512) % 512] * 0.65) * v.vel;
+          v.posIdx = (v.posIdx + 1) % 512;
 
-        let voiceL = 0;
-        let voiceR = 0;
-        const baseDecaySec = 0.05 + Math.pow(p.damping, 1.6) * 3.4;
+          let vL = 0, vR = 0;
+          const baseDec = 0.05 + Math.pow(p.damping ?? 0.48, 1.6) * 2.8;
+          const mdl = p.model || 'modal';
 
-        if (p.model === 'modal') {
-          const spread = p.stereoSpread;
-          const posVal = 0.07 + p.position * 0.86;
-          const fmMod = v.ic1[0] * p.fmAmt * 0.18;
-
-          for (let m = 0; m < 8; m++) {
-            const ratio = this._modalRatios(p.structure, m);
-            let mFreq = curFreq * ratio * (1.0 + (m > 0 ? fmMod * (m % 2 ? 1 : -1) : 0));
-            if (mFreq >= sr * 0.42) continue;
-            mFreq = Math.max(24, mFreq);
-
-            // Position modal amplitude weighting: sin(pi * (m+1) * position)
-            const posAmp = Math.abs(Math.sin(Math.PI * (m + 1) * posVal));
-            // Brightness rolloff
-            const brightAmp = Math.pow(0.45 + p.brightness * 0.54, m);
-            const mDecay = baseDecaySec / (1.0 + (1.0 - p.brightness) * 0.55 * m);
-            const Q = Math.max(2.5, Math.min(1800, mDecay * Math.PI * mFreq / 6.9));
-
-            const g = Math.tan(Math.PI * mFreq * invSr);
-            const k = 1.0 / Q;
-            const a1 = 1.0 / (1.0 + g * (g + k));
-            const a2 = g * a1;
-            const a3 = g * a2;
-
-            // Frequency-balanced excitation scaling so sub & high glass match cleanly
-            const gainNorm = Math.min(2.6, 0.28 / Math.sqrt(g + 0.012));
-            const x = posExc * (0.28 + 0.72 * posAmp) * brightAmp * gainNorm;
-
-            const v3 = x - v.ic2[m];
-            const v1 = a1 * v.ic1[m] + a2 * v3;
-            const v2 = v.ic2[m] + a2 * v.ic1[m] + a3 * v3;
-            v.ic1[m] = 2.0 * v1 - v.ic1[m];
-            v.ic2[m] = 2.0 * v2 - v.ic2[m];
-
-            const modeOut = v1 * 0.24;
-            const pan = (m % 2 === 0 ? -1 : 1) * spread * 0.75;
-            voiceL += modeOut * (0.5 - pan * 0.5);
-            voiceR += modeOut * (0.5 + pan * 0.5);
+          if (mdl === 'modal') {
+            const spread = p.stereoSpread ?? 0.6;
+            const posVal = 0.07 + (p.position ?? 0.35) * 0.86;
+            const fmMod = v.ic1[0] * (p.fmAmt ?? 0.08) * 0.16;
+            for (let m = 0; m < 8; m++) {
+              const mFreq = Math.max(24, curHz * this._modalRatios(p.structure ?? 0.35, m) * (1 + (m > 0 ? fmMod * (m % 2 ? 1 : -1) : 0)));
+              if (mFreq >= sr * 0.42) continue;
+              const posAmp = Math.abs(Math.sin(Math.PI * (m + 1) * posVal));
+              const brightAmp = Math.pow(0.45 + (p.brightness ?? 0.55) * 0.54, m);
+              const mDec = baseDec / (1 + (1 - (p.brightness ?? 0.55)) * 0.55 * m);
+              const Q = Math.max(2.5, Math.min(1600, mDec * Math.PI * mFreq / 6.9));
+              const g = Math.tan(Math.PI * mFreq * invSr);
+              const gainNorm = Math.min(2.5, 0.28 / Math.sqrt(g + 0.012));
+              const x = posExc * (0.28 + 0.72 * posAmp) * brightAmp * gainNorm;
+              const [mo, a1, a2] = this._svf(x, mFreq, Q, 'bp', v.ic1[m], v.ic2[m]);
+              v.ic1[m] = a1; v.ic2[m] = a2;
+              const pan = (m % 2 === 0 ? -1 : 1) * spread * 0.72;
+              vL += mo * 0.24 * (0.5 - pan * 0.5);
+              vR += mo * 0.24 * (0.5 + pan * 0.5);
+            }
+          } else if (mdl === 'string' || mdl === 'sympathetic') {
+            const nStr = mdl === 'sympathetic' ? 4 : 1;
+            const cr = (p.structure ?? 0.35) < 0.33 ? [1.0, 1.003, 2.0, 0.997]
+                     : (p.structure ?? 0.35) < 0.66 ? [1.0, 1.498, 2.0, 2.996]
+                     : [1.0, 1.189, 1.498, 1.782];
+            for (let s = 0; s < nStr; s++) {
+              const sFreq = Math.max(24, Math.min(sr * 0.35, curHz * cr[s]));
+              const dSamps = Math.max(4, Math.min(4090, sr / sFreq));
+              const buf = v.strBufs[s], wIdx = v.strIdx[s];
+              const rp = wIdx - dSamps;
+              const i0 = ((Math.floor(rp) % 4096) + 4096) % 4096, i1 = (i0 + 1) % 4096, frac = rp - Math.floor(rp);
+              const del = buf[i0] * (1 - frac) + buf[i1] * frac;
+              const apC = (p.dispersion ?? 0.22) * 0.58;
+              const apO = apC * (del - v.strApY[s]) + v.strApX[s];
+              v.strApX[s] = del; v.strApY[s] = apO;
+              v.strLp[s] += (apO - v.strLp[s]) * (0.08 + (p.brightness ?? 0.55) * 0.88);
+              const fb = Math.min(0.997, Math.pow(0.001, 1.0 / Math.max(12, baseDec * sFreq)));
+              const smp = (s === 0 ? posExc * 0.55 : posExc * 0.16) + v.strLp[s] * fb;
+              buf[wIdx] = Math.max(-1.5, Math.min(1.5, smp));
+              v.strIdx[s] = (wIdx + 1) % 4096;
+              const sOut = smp * (nStr === 1 ? 0.52 : (s === 0 ? 0.35 : 0.15));
+              const pan = nStr === 1 ? 0 : ((s % 2 === 0 ? -1 : 1) * (p.stereoSpread ?? 0.6) * 0.72);
+              vL += sOut * (0.5 - pan * 0.5);
+              vR += sOut * (0.5 + pan * 0.5);
+            }
+          } else {
+            const cm = 1.0 + Math.floor((p.structure ?? 0.35) * 5) * 0.5 + (p.structure ?? 0.35) * 0.414;
+            v.p0 = (v.p0 + curHz * invSr) % 1;
+            v.p1 = (v.p1 + curHz * cm * invSr) % 1;
+            const fmRaw = Math.sin(2 * Math.PI * v.p0 + (0.3 + (p.fmAmt ?? 0.1) * 4.5) * Math.exp(-t / 0.25) * Math.sin(2 * Math.PI * v.p1))
+                        * Math.min(1, t / 0.003) * Math.exp(-t / baseDec) * v.vel * 0.35 + posExc * 0.28;
+            for (let m = 0; m < 4; m++) {
+              const mFreq = Math.min(sr * 0.40, curHz * (m + 1) * (1 + (p.dispersion ?? 0.22) * 0.12 * m));
+              const [mo, a1, a2] = this._svf(fmRaw, mFreq, 4 + (p.damping ?? 0.48) * 20, 'bp', v.ic1[m], v.ic2[m]);
+              v.ic1[m] = a1; v.ic2[m] = a2;
+              const pan = (m % 2 === 0 ? -1 : 1) * (p.stereoSpread ?? 0.6) * 0.65;
+              vL += mo * 0.22 * (0.5 - pan * 0.5);
+              vR += mo * 0.22 * (0.5 + pan * 0.5);
+            }
           }
-        } else if (p.model === 'string' || p.model === 'sympathetic') {
-          const numStr = p.model === 'sympathetic' ? 4 : 1;
-          const chordRatios = p.structure < 0.33
-            ? [1.0, 1.003, 2.0, 0.997]
-            : p.structure < 0.66
-              ? [1.0, 1.498, 2.0, 2.996]
-              : [1.0, 1.189, 1.498, 1.782]; // minor 7th/9th sympathetic chord
-
-          for (let s = 0; s < numStr; s++) {
-            const sFreq = Math.max(24, Math.min(sr * 0.35, curFreq * chordRatios[s]));
-            const delaySamps = Math.max(4, Math.min(4090, sr / sFreq));
-            const buf = v.strBufs[s];
-            const wIdx = v.strIdx[s];
-            const readPos = wIdx - delaySamps;
-            const i0 = ((Math.floor(readPos) % 4096) + 4096) % 4096;
-            const i1 = (i0 + 1) % 4096;
-            const frac = readPos - Math.floor(readPos);
-            const delayed = buf[i0] * (1 - frac) + buf[i1] * frac;
-
-            // Dispersion allpass inside loop
-            const apCoeff = p.dispersion * 0.58;
-            const apOut = apCoeff * (delayed - v.strApY[s]) + v.strApX[s];
-            v.strApX[s] = delayed;
-            v.strApY[s] = apOut;
-
-            // Brightness loop LPF
-            const lpAlpha = 0.08 + p.brightness * 0.88;
-            v.strLp[s] += (apOut - v.strLp[s]) * lpAlpha;
-
-            // Exact T60 loop feedback (never exceeds 0.9975 -> zero runaway clipping)
-            const sDecay = s === 0 ? baseDecaySec : baseDecaySec * (0.65 + p.damping * 0.5);
-            const fb = Math.min(0.9975, Math.pow(0.001, 1.0 / Math.max(12, sDecay * sFreq)));
-            const inject = s === 0 ? posExc * 0.55 : posExc * (0.14 + p.fmAmt * 0.25);
-
-            const sample = inject + v.strLp[s] * fb;
-            buf[wIdx] = Math.max(-1.5, Math.min(1.5, sample));
-            v.strIdx[s] = (wIdx + 1) % 4096;
-
-            const sOut = sample * (numStr === 1 ? 0.55 : (s === 0 ? 0.36 : 0.16));
-            const pan = numStr === 1 ? 0 : ((s % 2 === 0 ? -1 : 1) * p.stereoSpread * 0.72);
-            voiceL += sOut * (0.5 - pan * 0.5);
-            voiceR += sOut * (0.5 + pan * 0.5);
-          }
-        } else {
-          // FM_RESO: 2-Op Physical FM + 4-mode Resonant Body
-          const cmRatio = 1.0 + Math.floor(p.structure * 5) * 0.5 + (p.structure * 0.414);
-          v.phase0 += curFreq * invSr;
-          v.phase1 += curFreq * cmRatio * invSr;
-          if (v.phase0 >= 1) v.phase0 -= 1;
-          if (v.phase1 >= 1) v.phase1 -= 1;
-
-          const modEnv = Math.exp(-t / (0.04 + p.brightness * 0.45));
-          const ampEnv = Math.exp(-t / baseDecaySec);
-          const att = Math.min(1.0, t / (0.002 + (1 - p.exciterTone) * 0.015));
-          const modIdx = (0.3 + p.fmAmt * 5.0) * modEnv;
-          const fmRaw = Math.sin(2 * Math.PI * v.phase0 + modIdx * Math.sin(2 * Math.PI * v.phase1)) * att * ampEnv * v.vel * 0.35;
-          const excited = fmRaw + posExc * 0.28;
-
-          for (let m = 0; m < 4; m++) {
-            const mFreq = Math.max(24, Math.min(sr * 0.40, curFreq * (m + 1) * (1 + p.dispersion * 0.12 * m)));
-            const g = Math.tan(Math.PI * mFreq * invSr);
-            const Q = 4.0 + p.damping * 24.0;
-            const k = 1.0 / Q;
-            const a1 = 1.0 / (1.0 + g * (g + k));
-            const a2 = g * a1;
-            const a3 = g * a2;
-            const v3 = excited - v.ic2[m];
-            const v1 = a1 * v.ic1[m] + a2 * v3;
-            const v2 = v.ic2[m] + a2 * v.ic1[m] + a3 * v3;
-            v.ic1[m] = 2.0 * v1 - v.ic1[m];
-            v.ic2[m] = 2.0 * v2 - v.ic2[m];
-            const pan = (m % 2 === 0 ? -1 : 1) * p.stereoSpread * 0.65;
-            const mOut = v1 * 0.22;
-            voiceL += mOut * (0.5 - pan * 0.5);
-            voiceR += mOut * (0.5 + pan * 0.5);
-          }
-        }
-
-        // Clean Sub Fundamental reinforcement
-        if (p.subMix > 0.005) {
-          v.phase0 += (p.model === 'fm_reso' ? 0 : curFreq * invSr);
-          if (v.phase0 >= 1) v.phase0 -= 1;
-          const sAtt = Math.min(1.0, t / 0.004);
-          const sDec = Math.exp(-t / (0.08 + p.damping * 0.75));
-          const sub = Math.sin(2 * Math.PI * v.phase0) * sAtt * sDec * v.vel * p.subMix * 0.28;
-          voiceL += sub;
-          voiceR += sub;
-        }
-
-        sumL += voiceL;
-        sumR += voiceR;
-
-        // Auto-retire voice after decay tail
-        if (t > baseDecaySec * 1.45 + 0.15) {
-          v.active = false;
+          sumL += vL; sumR += vR;
+          if (t > baseDec * 1.45 + 0.15) v.active = false;
         }
       }
 
-      // DC blocker (18 Hz) + clean safety headroom (zero harsh distortion)
-      const dcL = sumL - this.dcX1L + 0.996 * this.dcY1L;
-      this.dcX1L = sumL; this.dcY1L = dcL;
-      const dcR = sumR - this.dcX1R + 0.996 * this.dcY1R;
-      this.dcX1R = sumR; this.dcY1R = dcR;
-
-      outL[i] = Math.tanh(dcL * 0.85);
-      outR[i] = Math.tanh(dcR * 0.85);
+      // DC Blocker + Clean Soft Limiter
+      const dcL = sumL - this.dcX1L + 0.996 * this.dcY1L; this.dcX1L = sumL; this.dcY1L = dcL;
+      const dcR = sumR - this.dcX1R + 0.996 * this.dcY1R; this.dcX1R = sumR; this.dcY1R = dcR;
+      outL[i] = Math.tanh(dcL * 0.88);
+      outR[i] = Math.tanh(dcR * 0.88);
     }
     return true;
   }
@@ -973,19 +1150,15 @@ class MultiStemRecorderProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.active = false;
-    this.port.onmessage = (e) => {
-      if (e.data && e.data.cmd === 'active') this.active = !!e.data.value;
-    };
+    this.port.onmessage = (e) => { if (e.data && e.data.cmd === 'active') this.active = !!e.data.value; };
   }
   process(inputs) {
     if (!this.active) return true;
     const channels = [];
-    for (let b = 0; b < 5; b++) {
+    for (let b = 0; b < 6; b++) {
       const inp = inputs[b];
       if (inp && inp.length > 0) {
-        const l = new Float32Array(inp[0]);
-        const r = inp[1] ? new Float32Array(inp[1]) : new Float32Array(inp[0]);
-        channels.push([l, r]);
+        channels.push([new Float32Array(inp[0]), inp[1] ? new Float32Array(inp[1]) : new Float32Array(inp[0])]);
       } else {
         channels.push([new Float32Array(128), new Float32Array(128)]);
       }
@@ -997,16 +1170,16 @@ class MultiStemRecorderProcessor extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor('rings-resonator-processor', RingsResonatorProcessor);
+registerProcessor('minseq-engine-processor', MinSeqEngineProcessor);
 registerProcessor('multi-stem-recorder', MultiStemRecorderProcessor);
 `;
 
 /* ============================================================================
- * 3. HARMONIC QUANTIZATION & DEFAULT STATE
+ * 3. HARMONIC QUANTIZATION & DEFAULT MINSEQ STATE
  * ==========================================================================*/
-function getScalePalette(rootIndex, chordName, baseOctave = 3, octaveSpan = 2) {
-  const intervals = CHORD_TYPES[chordName] || CHORD_TYPES['Minor 9'];
-  const startOct = clamp(Math.round(baseOctave), 0, 6);
+function getMelodicPalette(rootIndex, scaleName, baseOctave = 4, octaveSpan = 2) {
+  const intervals = SCALE_TYPES[scaleName] || SCALE_TYPES['Phrygian'];
+  const startOct = clamp(Math.round(baseOctave), 1, 6);
   const span = clamp(Math.round(octaveSpan), 1, 3);
   const notes = [];
   for (let oct = startOct; oct < startOct + span; oct++) {
@@ -1015,129 +1188,146 @@ function getScalePalette(rootIndex, chordName, baseOctave = 3, octaveSpan = 2) {
       notes.push({ midi, hz: midiToHz(midi), note: midiToNoteName(midi) });
     }
   }
-  const unique = [];
-  const seen = new Set();
-  for (const n of notes) {
-    if (!seen.has(n.midi)) { seen.add(n.midi); unique.push(n); }
-  }
-  unique.sort((a, b) => a.midi - b.midi);
-  return unique.length ? unique : [{ midi: 60, hz: 261.63, note: 'C4' }];
+  return notes.length ? notes : [{ midi: 60, hz: 261.63, note: 'C4' }];
 }
 
-function createDefaultRowState(rowIndex, rootIndex = 9, chordName = 'Minor 9') {
-  const baseOctaves = [1, 2, 3, 5];
-  const baseOct = baseOctaves[rowIndex];
-  const palette = getScalePalette(rootIndex, chordName, baseOct, 2);
+function getStepTarget(row, step, rootIndex, scaleName, pitchSpread = 0) {
+  const def = LANE_DEFS[row.index];
+  if (def.turingRow) {
+    const pal = getMelodicPalette(rootIndex, scaleName, row.seq.baseOctave, row.seq.octaveSpan);
+    const idx = ((step.noteIdx + Math.round(pitchSpread * pal.length * 0.4)) % pal.length + pal.length) % pal.length;
+    return pal[idx];
+  }
+  const baseMidiMap = { stomp: 36, bass: 36, perc: 55, indus: 60 }; // C1, C1, G2, C3 base octaves
+  const baseMidi = (baseMidiMap[def.engineType] || 48) + rootIndex;
+  const iIdx = ((step.intervalIdx + Math.round(pitchSpread * 3)) % RHYTHMIC_INTERVALS.length + RHYTHMIC_INTERVALS.length) % RHYTHMIC_INTERVALS.length;
+  const iv = RHYTHMIC_INTERVALS[iIdx];
 
-  const models   = ['modal', 'string', 'sympathetic', 'modal'];
-  const exciters = ['mallet', 'pluck', 'bow', 'strike'];
-  const bandModes = ['b1', 'b2', 'b3', 'b4'];
+  if (row.seq.atonal) {
+    // Micro-detuned atonal offset for percussion / industrial / experimental stomp
+    const atonalSemis = [0, 2.3, 5.7, 7.4, 10.8, 13.5, 17.2][iIdx];
+    const midi = baseMidi + atonalSemis;
+    return { midi, hz: midiToHz(midi), note: `ATN${iIdx + 1}`, short: `A${iIdx + 1}` };
+  }
+  const midi = baseMidi + iv.semi;
+  return { midi, hz: midiToHz(midi), note: midiToNoteName(midi), short: iv.label };
+}
 
+function createDefaultRowState(rowIndex) {
+  const def = LANE_DEFS[rowIndex];
+  const stepLengths = [8, 5, 7, 6, 8];
+  const noteValues  = ['1/16', '1/16', '1/16', '1/8', '1/8'];
   const patterns = [
-    [1,0,0,0, 1,0,0,0],
-    [0,0,1,0, 0,1,0,1],
-    [0,1,0,0, 1,0,1,0],
-    [1,0,1,1, 1,0,1,0]
+    [1,0,0,0, 1,0,1,0], // 01 STOMP
+    [1,0,1,0, 1,0,0,0], // 02 BASS (5 steps)
+    [0,1,0,1, 1,0,1,0], // 03 PERC (7 steps)
+    [1,0,0,1, 0,1,0,0], // 04 INDUS (6 steps)
+    [1,0,0,1, 0,0,1,0]  // 05 RINGS (8 steps Turing)
   ][rowIndex];
 
   const steps = Array.from({ length: 8 }, (_, i) => ({
     active: !!patterns[i],
-    legato: rowIndex === 1 && i === 7,
-    noteIdx: (i * (rowIndex + 1)) % palette.length,
-    velocity: i % 4 === 0 ? 0.90 : 0.72
+    velIdx: i === 0 || i === 4 ? 2 : (i % 2 === 0 ? 1 : 0),
+    intervalIdx: rowIndex === 0 ? 0 : (i * (rowIndex + 1)) % RHYTHMIC_INTERVALS.length,
+    noteIdx: (i * 2) % 10,
+    modFlag: (rowIndex === 1 && i === 4) || (rowIndex === 2 && i === 3) // slide or flam
   }));
 
-  const modulators = Array.from({ length: 6 }, () => ({
-    target: 'none', waveform: 'sin', division: rowIndex === 0 ? '4bars' : '2bars',
-    depth: 0.35, shValue: 0, lastStepQuant: -1, rndPrev: 0, rndNext: Math.random() * 2 - 1
-  }));
+  const modulators = Array.from({ length: 6 }, (_, mIdx) => {
+    // Give subtle default movement on M1 so it lives immediately!
+    if (mIdx === 0 && rowIndex === 1) return { target: 'eng.cutoff', waveform: 'sin', division: '4bars', depth: 0.24, shValue: 0, lastStepQuant: -1, rndPrev: 0, rndNext: 0.3 };
+    if (mIdx === 0 && rowIndex === 2) return { target: 'eng.material', waveform: 'tri', division: '8bars', depth: 0.30, shValue: 0, lastStepQuant: -1, rndPrev: 0, rndNext: -0.2 };
+    if (mIdx === 0 && rowIndex === 3) return { target: 'eng.filterFreq', waveform: 'rnd', division: '4bars', depth: 0.28, shValue: 0, lastStepQuant: -1, rndPrev: 0, rndNext: 0.4 };
+    return { target: 'none', waveform: 'sin', division: '4bars', depth: 0.30, shValue: 0, lastStepQuant: -1, rndPrev: 0, rndNext: Math.random() * 2 - 1 };
+  });
+
+  const enginePresets = {
+    stomp: {
+      tune: 0, bodyShape: 0.18, pitchDrop: 1.9, pitchDecay: 0.052, decay: 0.28,
+      fmAmt: 0.10, fmRatio: 1.5, clickAmt: 0.48, clickTone: 0.42,
+      rumbleAmt: 0.34, rumbleTone: 0.36, cutoff: 780, reso: 0.22, drive: 0.26, velToFilter: 0.55
+    },
+    bass: {
+      oscMix: 0.38, fold: 0.18, fmAmt: 0.14, fmRatio: 2.0, cutoff: 210, reso: 0.42,
+      envMod: 0.68, filterDecay: 0.15, decay: 0.24, drive: 0.22, glideTime: 0.065, velToFilter: 0.65, octave: 0
+    },
+    perc: {
+      material: 0.42, bend: 0.38, bendTime: 0.048, decay: 0.14, rattleAmt: 0.32,
+      rattleTone: 0.58, tone: 0.52, drive: 0.16, stereoSpread: 0.48, octave: 0
+    },
+    indus: {
+      clangRatio: 3.17, fmAmt: 0.68, combAmt: 0.48, combFb: 0.64, crumble: 0.52,
+      filterFreq: 2600, filterQ: 3.4, decay: 0.18, drive: 0.34, stereoSpread: 0.72, octave: 0
+    },
+    rings: {
+      model: 'modal', exciter: 'mallet',
+      structure: 0.32, brightness: 0.56, damping: 0.42, position: 0.34,
+      fmAmt: 0.08, dispersion: 0.22, exciterTone: 0.46, noiseMix: 0.18,
+      stereoSpread: 0.68, glideTime: 0.05, polyphony: 4, octave: 0
+    }
+  };
 
   return {
     index: rowIndex,
     seq: {
-      noteValue: rowIndex === 2 ? '1/8' : '1/16',
-      stepLength: 8,
+      noteValue: noteValues[rowIndex],
+      stepLength: stepLengths[rowIndex],
       direction: 'forward',
-      drift: rowIndex === 0 ? 0.0 : 0.15,
-      gateDensity: rowIndex === 0 ? 0.55 : 0.65,
-      legatoProb: rowIndex === 1 ? 0.28 : 0.10,
-      baseOctave: baseOct,
+      swing: [0.06, 0.18, 0.24, 0.14, 0.12][rowIndex],
+      wonk: [0.04, 0.12, 0.22, 0.28, 0.10][rowIndex],
+      atonal: rowIndex === 3, // Industrial defaults to Atonal
+      drift: rowIndex === 4 ? 0.18 : 0.0,
+      gateDensity: rowIndex === 4 ? 0.42 : 0.60,
+      baseOctave: 3,
       octaveSpan: 2,
-      accent: 0.25
+      pitchSpread: 0
     },
     steps,
-    engine: {
-      model: models[rowIndex],
-      exciter: exciters[rowIndex],
-      structure: [0.14, 0.28, 0.45, 0.78][rowIndex],
-      brightness: [0.35, 0.55, 0.62, 0.78][rowIndex],
-      damping: [0.42, 0.52, 0.72, 0.24][rowIndex],
-      position: [0.48, 0.26, 0.35, 0.18][rowIndex],
-      fmAmt: [0.04, 0.06, 0.14, 0.28][rowIndex],
-      dispersion: [0.12, 0.25, 0.35, 0.42][rowIndex],
-      exciterTone: [0.32, 0.58, 0.42, 0.75][rowIndex],
-      noiseMix: [0.15, 0.28, 0.40, 0.35][rowIndex],
-      pitchEnv: [0.65, 0.0, 0.0, 0.0][rowIndex],
-      pitchEnvTime: [0.038, 0.04, 0.05, 0.02][rowIndex],
-      stereoSpread: [0.10, 0.35, 0.72, 0.85][rowIndex],
-      subMix: [0.55, 0.18, 0.05, 0.0][rowIndex],
-      glideTime: 0.065,
-      polyphony: rowIndex === 0 ? 1 : 4,
-      octave: 0
-    },
+    engine: enginePresets[def.engineType],
     mix: {
-      bandMode: bandModes[rowIndex],
-      volume: [0.88, 0.80, 0.76, 0.66][rowIndex],
-      pan: [0, 0, -0.10, 0.14][rowIndex],
+      volume: [0.92, 0.80, 0.74, 0.58, 0.52][rowIndex],
+      pan: [0, 0, -0.16, 0.22, -0.08][rowIndex],
       mute: false,
       solo: false,
-      send: [0.02, 0.14, 0.42, 0.32][rowIndex],
-      duckDepth: [0, 0.62, 0.40, 0.22][rowIndex]
+      send: [0.03, 0.14, 0.34, 0.46, 0.52][rowIndex],
+      duckDepth: [0, 0.68, 0.42, 0.30, 0.35][rowIndex]
     },
     modulators
   };
 }
 
 function createDefaultState() {
-  const rootIndex = 9;
-  const chordName = 'Minor 9';
   return {
-    bpm: 126, rootIndex, chordName,
-    rows: [0, 1, 2, 3].map(i => createDefaultRowState(i, rootIndex, chordName)),
+    bpm: 126,
+    rootIndex: 9, // A
+    scaleName: 'Phrygian',
+    rows: [0, 1, 2, 3, 4].map(i => createDefaultRowState(i)),
     globalFx: {
-      hpfHz: 22, lpfHz: 18000, filterReso: 0.7,
-      reverbMix: 0.16, reverbDecay: 2.6,
-      tapeDrive: 0.08, tapeFlutter: 0.08, tapeTone: 0.90,
-      chromaMovement: 0.16, chromaDiffusion: 0.14, chromaBroken: 0.06, chromaTilt: 0.5
+      hpfHz: 24, lpfHz: 17500, filterReso: 0.7,
+      tapeDrive: 0.14, tapeFlutter: 0.08, tapeTone: 0.86
     },
     sendFx: {
-      delayDivision: '1/8.', delayAmount: 0.48, delayFeedback: 0.44,
-      delayFilterHz: 2100, delayPingPong: 0.76, sendReverb: 0.34
+      delayDivision: '1/8.', delayAmount: 0.46, delayFeedback: 0.44,
+      delayFilterHz: 1950, delayPingPong: 0.76, sendReverb: 0.36
     }
   };
 }
 
 /* ============================================================================
- * 4. PURE-JS WAV & MP4 EXPORTERS
+ * 4. PURE-JS WAV & MP4 EXPORTERS + STORAGE
  * ==========================================================================*/
 function encodeWavBlob(audioBuffer) {
-  const numChannels = audioBuffer.numberOfChannels;
-  const sampleRate = audioBuffer.sampleRate;
-  const length = audioBuffer.length;
-  const dataSize = length * numChannels * 2;
-  const buffer = new ArrayBuffer(44 + dataSize);
-  const view = new DataView(buffer);
+  const numChannels = audioBuffer.numberOfChannels, sr = audioBuffer.sampleRate, len = audioBuffer.length;
+  const dataSize = len * numChannels * 2, buffer = new ArrayBuffer(44 + dataSize), view = new DataView(buffer);
   const str = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
-
   str(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); str(8, 'WAVE');
   str(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
-  view.setUint16(22, numChannels, true); view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * numChannels * 2, true); view.setUint16(32, numChannels * 2, true);
+  view.setUint16(22, numChannels, true); view.setUint32(24, sr, true);
+  view.setUint32(28, sr * numChannels * 2, true); view.setUint16(32, numChannels * 2, true);
   view.setUint16(34, 16, true); str(36, 'data'); view.setUint32(40, dataSize, true);
-
   const chs = Array.from({ length: numChannels }, (_, c) => audioBuffer.getChannelData(c));
   let offset = 44;
-  for (let i = 0; i < length; i++) {
+  for (let i = 0; i < len; i++) {
     for (let c = 0; c < numChannels; c++) {
       const s = clamp(chs[c][i], -1, 1);
       view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
@@ -1149,46 +1339,34 @@ function encodeWavBlob(audioBuffer) {
 
 function createAudioBufferFromFloatArrays(ctx, left, right, sampleRate) {
   const buf = ctx.createBuffer(2, left.length, sampleRate);
-  buf.getChannelData(0).set(left);
-  buf.getChannelData(1).set(right);
+  buf.getChannelData(0).set(left); buf.getChannelData(1).set(right);
   return buf;
 }
 
 function buildMp4FromAacChunks(chunks, sampleRate, numChannels, totalSamples, decoderDesc) {
   const srTable = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
-  let srIdx = srTable.indexOf(sampleRate);
-  if (srIdx < 0) srIdx = 3;
+  let srIdx = srTable.indexOf(sampleRate); if (srIdx < 0) srIdx = 3;
   const asc = decoderDesc && decoderDesc.byteLength >= 2
     ? new Uint8Array(decoderDesc)
     : new Uint8Array([((2 << 3) | (srIdx >> 1)) & 0xFF, ((srIdx & 1) << 7) | (numChannels << 3)]);
-
-  const concat = (arrays) => {
-    const out = new Uint8Array(arrays.reduce((s, a) => s + a.byteLength, 0));
-    let off = 0;
-    for (const a of arrays) { out.set(a, off); off += a.byteLength; }
-    return out;
-  };
+  const concat = (arrays) => { const out = new Uint8Array(arrays.reduce((s, a) => s + a.byteLength, 0)); let off = 0; for (const a of arrays) { out.set(a, off); off += a.byteLength; } return out; };
   const u32 = (v) => new Uint8Array([(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]);
   const u16 = (v) => new Uint8Array([(v >>> 8) & 255, v & 255]);
   const ascii = (s) => new Uint8Array([...s].map(c => c.charCodeAt(0)));
   const box = (type, ...p) => { const b = concat(p); return concat([u32(8 + b.byteLength), ascii(type), b]); };
   const fullBox = (type, v, f, ...p) => box(type, new Uint8Array([v, (f >> 16) & 255, (f >> 8) & 255, f & 255]), ...p);
-
   const mdatBox = box('mdat', concat(chunks.map(c => c.data)));
   const ftyp = box('ftyp', ascii('M4A '), u32(0), ascii('M4A '), ascii('mp42'), ascii('isom'));
-
   const dLen = (l) => new Uint8Array([0x80, 0x80, 0x80, l]);
   const decSpec = concat([new Uint8Array([0x05]), dLen(asc.byteLength), asc]);
   const decCfg = concat([new Uint8Array([0x04]), dLen(13 + decSpec.byteLength), new Uint8Array([0x40, 0x15, 0, 0, 0]), u32(192000), u32(192000), decSpec]);
   const slCfg = new Uint8Array([0x06, 0x80, 0x80, 0x80, 0x01, 0x02]);
   const esds = fullBox('esds', 0, 0, concat([new Uint8Array([0x03]), dLen(3 + decCfg.byteLength + slCfg.byteLength), u16(1), new Uint8Array([0]), decCfg, slCfg]));
-
   const mp4a = box('mp4a', new Uint8Array(6), u16(1), new Uint8Array(8), u16(numChannels), u16(16), u16(0), u16(0), u32((sampleRate << 16) >>> 0), esds);
   const stsd = fullBox('stsd', 0, 0, u32(1), mp4a);
   const stts = fullBox('stts', 0, 0, u32(1), u32(chunks.length), u32(1024));
   const stsc = fullBox('stsc', 0, 0, u32(1), u32(1), u32(chunks.length), u32(1));
   const stsz = fullBox('stsz', 0, 0, u32(0), u32(chunks.length), ...chunks.map(c => u32(c.data.byteLength)));
-
   const buildMoov = (mdatOffset) => {
     const stco = fullBox('stco', 0, 0, u32(1), u32(mdatOffset));
     const stbl = box('stbl', stsd, stts, stsc, stsz, stco);
@@ -1202,94 +1380,61 @@ function buildMp4FromAacChunks(chunks, sampleRate, numChannels, totalSamples, de
       u32(0x00010000), u32(0), u32(0), u32(0), u32(0x00010000), u32(0), u32(0), u32(0), u32(0x40000000), new Uint8Array(24), u32(2));
     return box('moov', mvhd, box('trak', tkhd, box('mdia', mdhd, hdlr, minf)));
   };
-
   const dummyMoov = buildMoov(0);
   const realMoov = buildMoov(ftyp.byteLength + dummyMoov.byteLength + 8);
   return new Blob([ftyp, realMoov, mdatBox], { type: 'audio/mp4' });
 }
 
 async function encodeMp4Blob(audioBuffer) {
-  const sampleRate = audioBuffer.sampleRate;
-  const numChannels = audioBuffer.numberOfChannels;
-
+  const sr = audioBuffer.sampleRate, numChannels = audioBuffer.numberOfChannels;
   if (typeof AudioEncoder !== 'undefined' && typeof AudioData !== 'undefined') {
     try {
-      const cfg = { codec: 'mp4a.40.2', sampleRate, numberOfChannels: 2, bitrate: 192000 };
+      const cfg = { codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: 2, bitrate: 192000 };
       const sup = await AudioEncoder.isConfigSupported(cfg);
       if (sup && sup.supported) {
-        const chunks = [];
-        let decoderDesc = null;
+        const chunks = []; let decoderDesc = null;
         const encoder = new AudioEncoder({
           output: (chunk, meta) => {
-            const buf = new Uint8Array(chunk.byteLength);
-            chunk.copyTo(buf);
+            const buf = new Uint8Array(chunk.byteLength); chunk.copyTo(buf);
             chunks.push({ data: buf, timestamp: chunk.timestamp });
-            if (!decoderDesc && meta && meta.decoderConfig && meta.decoderConfig.description) {
-              decoderDesc = meta.decoderConfig.description;
-            }
+            if (!decoderDesc && meta && meta.decoderConfig && meta.decoderConfig.description) decoderDesc = meta.decoderConfig.description;
           },
-          error: (e) => console.error('AudioEncoder error', e)
+          error: (e) => console.error(e)
         });
         encoder.configure(cfg);
-
-        const left = audioBuffer.getChannelData(0);
-        const right = numChannels > 1 ? audioBuffer.getChannelData(1) : left;
-        for (let offset = 0; offset < left.length; offset += 1024) {
-          const frames = Math.min(1024, left.length - offset);
+        const left = audioBuffer.getChannelData(0), right = numChannels > 1 ? audioBuffer.getChannelData(1) : left;
+        for (let off = 0; off < left.length; off += 1024) {
+          const frames = Math.min(1024, left.length - off);
           const planar = new Float32Array(frames * 2);
-          planar.set(left.subarray(offset, offset + frames), 0);
-          planar.set(right.subarray(offset, offset + frames), frames);
-          const ad = new AudioData({
-            format: 'f32-planar', sampleRate, numberOfFrames: frames, numberOfChannels: 2,
-            timestamp: Math.round((offset / sampleRate) * 1e6), data: planar
-          });
-          encoder.encode(ad);
-          ad.close();
+          planar.set(left.subarray(off, off + frames), 0); planar.set(right.subarray(off, off + frames), frames);
+          const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: frames, numberOfChannels: 2, timestamp: Math.round((off / sr) * 1e6), data: planar });
+          encoder.encode(ad); ad.close();
         }
-        await encoder.flush();
-        encoder.close();
-        if (chunks.length) {
-          return { blob: buildMp4FromAacChunks(chunks, sampleRate, 2, left.length, decoderDesc), ext: 'mp4' };
-        }
+        await encoder.flush(); encoder.close();
+        if (chunks.length) return { blob: buildMp4FromAacChunks(chunks, sr, 2, left.length, decoderDesc), ext: 'mp4' };
       }
-    } catch (e) { console.warn('WebCodecs MP4 fallback:', e); }
+    } catch {}
   }
-
-  const mimeCandidates = ['audio/mp4', 'video/mp4;codecs=mp4a.40.2', 'video/mp4'];
-  const mime = mimeCandidates.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m));
+  const mime = ['audio/mp4', 'video/mp4;codecs=mp4a.40.2', 'video/mp4'].find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m));
   if (mime) {
-    const tmpCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate });
-    const src = tmpCtx.createBufferSource();
-    src.buffer = audioBuffer;
-    const dest = tmpCtx.createMediaStreamDestination();
-    src.connect(dest);
+    const tmpCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: sr });
+    const src = tmpCtx.createBufferSource(); src.buffer = audioBuffer;
+    const dest = tmpCtx.createMediaStreamDestination(); src.connect(dest);
     const stream = dest.stream;
     if (mime.startsWith('video/')) {
-      const cvs = document.createElement('canvas');
-      cvs.width = 64; cvs.height = 64;
-      const g = cvs.getContext('2d');
-      g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64);
-      g.fillStyle = '#000'; g.fillRect(16, 30, 32, 4);
+      const cvs = document.createElement('canvas'); cvs.width = 64; cvs.height = 64;
       cvs.captureStream(5).getVideoTracks().forEach(t => stream.addTrack(t));
     }
-    const rec = new MediaRecorder(stream, { mimeType: mime });
-    const parts = [];
+    const rec = new MediaRecorder(stream, { mimeType: mime }), parts = [];
     rec.ondataavailable = e => { if (e.data.size > 0) parts.push(e.data); };
-    const done = new Promise(res => {
-      rec.onstop = () => { tmpCtx.close(); res({ blob: new Blob(parts, { type: mime }), ext: 'mp4' }); };
-    });
-    rec.start(); src.start();
-    src.onended = () => setTimeout(() => rec.stop(), 60);
+    const done = new Promise(res => { rec.onstop = () => { tmpCtx.close(); res({ blob: new Blob(parts, { type: mime }), ext: 'mp4' }); }; });
+    rec.start(); src.start(); src.onended = () => setTimeout(() => rec.stop(), 60);
     return done;
   }
-
   throw new Error('MP4 NOT SUPPORTED IN THIS BROWSER — USE WAV');
 }
 
-/* ============================================================================
- * 5. STORAGE (LOCALSTORAGE PRESETS + INDEXEDDB SONGS/STEMS)
- * ==========================================================================*/
-const PRESET_KEY = 'rings4_presets_v2';
+const PRESET_KEY = 'minseq_presets_v1';
 function loadPresetsFromStorage() {
   try {
     const arr = JSON.parse(localStorage.getItem(PRESET_KEY) || 'null');
@@ -1297,16 +1442,14 @@ function loadPresetsFromStorage() {
   } catch {}
   return [null, null, null, null, null];
 }
-function savePresetsToStorage(presets) {
-  localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
-}
+function savePresetsToStorage(presets) { localStorage.setItem(PRESET_KEY, JSON.stringify(presets)); }
 
 class SongLibraryDB {
   constructor() { this.db = null; }
   async init() {
     if (this.db) return this.db;
     return new Promise((resolve, reject) => {
-      const req = indexedDB.open('rings4_songs_db', 1);
+      const req = indexedDB.open('minseq_songs_db', 1);
       req.onupgradeneeded = (e) => {
         const db = e.target.result;
         if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath: 'id' });
@@ -1344,25 +1487,24 @@ class SongLibraryDB {
 }
 
 /* ============================================================================
- * 6. 4× RINGS DSP ENGINE & TURING MACHINE SCHEDULER
+ * 5. MINSEQ ENGINE & POLYRHYTHMIC SCHEDULER
  * ==========================================================================*/
-class RingsMachineEngine {
+class MinSeqAudioEngine {
   constructor(state) {
     this.state = state;
     this.ctx = null;
-    this.workletReady = false;
     this.isPlaying = false;
-
     this.lookaheadMs = 25;
-    this.scheduleAheadSec = 0.10;
+    this.scheduleAheadSec = 0.11;
     this.timerId = null;
 
     this.masterTicks = 0;
     this.nextBaseTime = 0;
-    this.rowNextTime = [0, 0, 0, 0];
-    this.rowStepIdx = [0, 0, 0, 0];
-    this.rowDir = [1, 1, 1, 1];
-    this.rowLiveMods = [{}, {}, {}, {}];
+    this.rowNextTime = [0, 0, 0, 0, 0];
+    this.rowStepIdx = [0, 0, 0, 0, 0];
+    this.rowDir = [1, 1, 1, 1, 1];
+    this.rowStepCounter = [0, 0, 0, 0, 0];
+    this.rowLiveMods = [{}, {}, {}, {}, {}];
 
     this.recorder = {
       status: 'idle', mode: 'full', bars: 4,
@@ -1372,11 +1514,11 @@ class RingsMachineEngine {
 
     this.listeners = { step: [], clock: [], meter: [], rec: [], mutate: [] };
     this.strips = [];
-    this.ringsNodes = [];
+    this.voiceNodes = [];
   }
 
-  on(event, fn) { if (this.listeners[event]) this.listeners[event].push(fn); }
-  emit(event, payload) { if (this.listeners[event]) for (const fn of this.listeners[event]) fn(payload); }
+  on(ev, fn) { if (this.listeners[ev]) this.listeners[ev].push(fn); }
+  emit(ev, payload) { if (this.listeners[ev]) for (const fn of this.listeners[ev]) fn(payload); }
 
   async ensureAudio() {
     if (this.ctx) {
@@ -1390,48 +1532,38 @@ class RingsMachineEngine {
     const url = URL.createObjectURL(new Blob([INLINE_WORKLET_CODE], { type: 'application/javascript' }));
     await this.ctx.audioWorklet.addModule(url);
     URL.revokeObjectURL(url);
-    this.workletReady = true;
 
     this._buildAudioGraph();
     this._syncMixAndFx();
     return this.ctx;
   }
 
-  _createIR(seconds, damping = 0.58) {
-    const sr = this.ctx.sampleRate;
-    const len = Math.max(1, Math.floor(sr * seconds));
+  _createIR(seconds, damping = 0.62) {
+    const sr = this.ctx.sampleRate, len = Math.max(1, Math.floor(sr * seconds));
     const ir = this.ctx.createBuffer(2, len, sr);
     for (let c = 0; c < 2; c++) {
-      const d = ir.getChannelData(c);
-      let lp = 0;
+      const d = ir.getChannelData(c); let lp = 0;
       for (let i = 0; i < len; i++) {
-        const env = Math.pow(1 - i / len, 2.3);
+        const env = Math.pow(1 - i / len, 2.5);
         lp = lp * damping + (Math.random() * 2 - 1) * (1 - damping);
-        d[i] = lp * env * 0.40;
+        d[i] = lp * env * 0.36;
       }
     }
     return ir;
   }
 
   _makeTanhCurve(drive = 1.0) {
-    const n = 2048;
-    const curve = new Float32Array(n);
-    const norm = Math.tanh(drive);
-    for (let i = 0; i < n; i++) {
-      const x = (i * 2) / n - 1;
-      curve[i] = Math.tanh(x * drive) / norm;
-    }
+    const n = 2048, curve = new Float32Array(n), norm = Math.tanh(drive);
+    for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; curve[i] = Math.tanh(x * drive) / norm; }
     return curve;
   }
 
   _buildAudioGraph() {
     const ctx = this.ctx;
-    this.sumBus = ctx.createGain();
-    this.sumBus.gain.value = 0.62; // Clean summing headroom
-    this.sendBus = ctx.createGain();
-    this.sendBus.gain.value = 0.72;
+    this.sumBus = ctx.createGain(); this.sumBus.gain.value = 0.60;
+    this.sendBus = ctx.createGain(); this.sendBus.gain.value = 0.72;
 
-    // Send FX: BPM-Synced Ping-Pong Dub Delay + Send Reverb
+    // Send FX: BPM-Synced Ping-Pong Dub Delay + Dark Room Reverb
     this.delayL = ctx.createDelay(2.5);
     this.delayR = ctx.createDelay(2.5);
     this.delayFbL = ctx.createGain();
@@ -1439,7 +1571,7 @@ class RingsMachineEngine {
     this.delayPing = ctx.createGain();
     this.delayFilterL = ctx.createBiquadFilter(); this.delayFilterL.type = 'lowpass';
     this.delayFilterR = ctx.createBiquadFilter(); this.delayFilterR.type = 'lowpass';
-    this.delayHp = ctx.createBiquadFilter(); this.delayHp.type = 'highpass'; this.delayHp.frequency.value = 180;
+    this.delayHp = ctx.createBiquadFilter(); this.delayHp.type = 'highpass'; this.delayHp.frequency.value = 170;
     this.delayMerger = ctx.createChannelMerger(2);
     this.delayReturn = ctx.createGain();
 
@@ -1459,129 +1591,72 @@ class RingsMachineEngine {
     this.delayReturn.connect(this.sumBus);
 
     this.sendReverbConv = ctx.createConvolver();
-    this.sendReverbConv.buffer = this._createIR(3.4, 0.65);
+    this.sendReverbConv.buffer = this._createIR(2.8, 0.68);
     this.sendReverbGain = ctx.createGain();
     this.sendBus.connect(this.sendReverbConv);
     this.sendReverbConv.connect(this.sendReverbGain);
     this.sendReverbGain.connect(this.sumBus);
 
-    // Global FX: Filter + Reverb + Tape + Chroma
+    // Master Bus: Filter -> Tape Saturation & Flutter -> Glue Compressor -> Limiter
     this.globalHpf = ctx.createBiquadFilter(); this.globalHpf.type = 'highpass';
     this.globalLpf = ctx.createBiquadFilter(); this.globalLpf.type = 'lowpass';
-
-    this.globalRevDry = ctx.createGain();
-    this.globalRevWet = ctx.createGain();
-    this.globalRevConv = ctx.createConvolver();
-    this.globalRevConv.buffer = this._createIR(2.6, 0.60);
-    this.globalRevSum = ctx.createGain();
-
-    this.tapeShaper = ctx.createWaveShaper();
-    this.tapeShaper.oversample = '4x';
-    this.tapeFlutterDelay = ctx.createDelay(0.1);
-    this.tapeFlutterDelay.delayTime.value = 0.012;
-    this.tapeFlutterLfo = ctx.createOscillator();
-    this.tapeFlutterLfo.frequency.value = 1.1;
+    this.tapeShaper = ctx.createWaveShaper(); this.tapeShaper.oversample = '4x';
+    this.tapeFlutterDelay = ctx.createDelay(0.1); this.tapeFlutterDelay.delayTime.value = 0.010;
+    this.tapeFlutterLfo = ctx.createOscillator(); this.tapeFlutterLfo.frequency.value = 0.95;
     this.tapeFlutterGain = ctx.createGain();
     this.tapeFlutterLfo.connect(this.tapeFlutterGain);
     this.tapeFlutterGain.connect(this.tapeFlutterDelay.delayTime);
     this.tapeFlutterLfo.start();
+    this.tapeToneFilter = ctx.createBiquadFilter(); this.tapeToneFilter.type = 'lowpass';
 
-    this.tapeToneFilter = ctx.createBiquadFilter();
-    this.tapeToneFilter.type = 'lowpass';
-
-    this.chromaChorusDelay = ctx.createDelay(0.1);
-    this.chromaChorusDelay.delayTime.value = 0.018;
-    this.chromaChorusLfo = ctx.createOscillator();
-    this.chromaChorusLfo.frequency.value = 0.42;
-    this.chromaChorusDepth = ctx.createGain();
-    this.chromaChorusLfo.connect(this.chromaChorusDepth);
-    this.chromaChorusDepth.connect(this.chromaChorusDelay.delayTime);
-    this.chromaChorusLfo.start();
-    this.chromaChorusWet = ctx.createGain();
-
-    this.chromaDiffConv = ctx.createConvolver();
-    this.chromaDiffConv.buffer = this._createIR(0.42, 0.42);
-    this.chromaDiffWet = ctx.createGain();
-
-    this.chromaTiltShelf = ctx.createBiquadFilter();
-    this.chromaTiltShelf.type = 'highshelf';
-    this.chromaTiltShelf.frequency.value = 1800;
-
-    // Master Glue Compressor + Brickwall Safety Limiter (no harsh low-end clipping!)
     this.glueComp = ctx.createDynamicsCompressor();
-    this.glueComp.threshold.value = -10;
-    this.glueComp.knee.value = 10;
-    this.glueComp.ratio.value = 3.0;
-    this.glueComp.attack.value = 0.008;
-    this.glueComp.release.value = 0.16;
+    this.glueComp.threshold.value = -11; this.glueComp.knee.value = 10;
+    this.glueComp.ratio.value = 3.2; this.glueComp.attack.value = 0.008; this.glueComp.release.value = 0.14;
 
     this.safetyLimiter = ctx.createDynamicsCompressor();
-    this.safetyLimiter.threshold.value = -1.5;
-    this.safetyLimiter.knee.value = 0;
-    this.safetyLimiter.ratio.value = 20;
-    this.safetyLimiter.attack.value = 0.001;
-    this.safetyLimiter.release.value = 0.08;
+    this.safetyLimiter.threshold.value = -1.5; this.safetyLimiter.knee.value = 0;
+    this.safetyLimiter.ratio.value = 20; this.safetyLimiter.attack.value = 0.001; this.safetyLimiter.release.value = 0.08;
 
-    this.masterOut = ctx.createGain();
-    this.masterOut.gain.value = 0.90;
+    this.masterOut = ctx.createGain(); this.masterOut.gain.value = 0.92;
 
     this.sumBus.connect(this.globalHpf);
     this.globalHpf.connect(this.globalLpf);
-    this.globalLpf.connect(this.globalRevDry);
-    this.globalLpf.connect(this.globalRevConv);
-    this.globalRevConv.connect(this.globalRevWet);
-    this.globalRevDry.connect(this.globalRevSum);
-    this.globalRevWet.connect(this.globalRevSum);
-
-    this.globalRevSum.connect(this.tapeShaper);
+    this.globalLpf.connect(this.tapeShaper);
     this.tapeShaper.connect(this.tapeFlutterDelay);
     this.tapeFlutterDelay.connect(this.tapeToneFilter);
-
-    this.tapeToneFilter.connect(this.chromaTiltShelf);
-    this.tapeToneFilter.connect(this.chromaChorusDelay);
-    this.chromaChorusDelay.connect(this.chromaChorusWet);
-    this.chromaChorusWet.connect(this.chromaTiltShelf);
-    this.tapeToneFilter.connect(this.chromaDiffConv);
-    this.chromaDiffConv.connect(this.chromaDiffWet);
-    this.chromaDiffWet.connect(this.chromaTiltShelf);
-
-    this.chromaTiltShelf.connect(this.glueComp);
+    this.tapeToneFilter.connect(this.glueComp);
     this.glueComp.connect(this.safetyLimiter);
     this.safetyLimiter.connect(this.masterOut);
     this.masterOut.connect(ctx.destination);
 
-    this.strips = [0, 1, 2, 3].map(i => this._buildMixerStrip(i));
-    this.ringsNodes = [0, 1, 2, 3].map(i => {
-      const node = new AudioWorkletNode(ctx, 'rings-resonator-processor', {
-        numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2]
+    this.strips = LANE_DEFS.map(() => this._buildMixerStrip());
+    this.voiceNodes = LANE_DEFS.map((def, i) => {
+      const node = new AudioWorkletNode(ctx, 'minseq-engine-processor', {
+        numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2],
+        processorOptions: { engineType: def.engineType }
       });
       node.connect(this.strips[i].input);
       return node;
     });
 
-    this._buildRecorderNode();
+    this.recNode = new AudioWorkletNode(ctx, 'multi-stem-recorder', { numberOfInputs: 6, numberOfOutputs: 0 });
+    for (let i = 0; i < 5; i++) this.strips[i].panner.connect(this.recNode, 0, i);
+    this.masterOut.connect(this.recNode, 0, 5);
+    this.recNode.port.onmessage = (e) => {
+      if (e.data && e.data.type === 'chunk') this._handleRecorderChunk(e.data.time, e.data.frames, e.data.channels);
+    };
   }
 
   _buildMixerStrip() {
     const ctx = this.ctx;
     const input = ctx.createGain();
-    // 24 dB/oct Linkwitz-Riley style band crossover placed cleanly inside the Mixer!
-    const hp1 = ctx.createBiquadFilter(); hp1.type = 'highpass'; hp1.Q.value = 0.707;
-    const hp2 = ctx.createBiquadFilter(); hp2.type = 'highpass'; hp2.Q.value = 0.707;
-    const lp1 = ctx.createBiquadFilter(); lp1.type = 'lowpass';  lp1.Q.value = 0.707;
-    const lp2 = ctx.createBiquadFilter(); lp2.type = 'lowpass';  lp2.Q.value = 0.707;
-
     const duckGain = ctx.createGain(); duckGain.gain.value = 1;
     const fader = ctx.createGain();
     const panner = ctx.createStereoPanner();
     const sendGain = ctx.createGain();
     const analyser = ctx.createAnalyser(); analyser.fftSize = 256;
 
-    input.connect(hp1);
-    hp1.connect(hp2);
-    hp2.connect(lp1);
-    lp1.connect(lp2);
-    lp2.connect(duckGain);
+    input.connect(duckGain);
     duckGain.connect(fader);
     fader.connect(panner);
     panner.connect(this.sumBus);
@@ -1589,31 +1664,17 @@ class RingsMachineEngine {
     fader.connect(sendGain);
     sendGain.connect(this.sendBus);
 
-    return { input, hp1, hp2, lp1, lp2, duckGain, fader, panner, sendGain, analyser, meterBuf: new Float32Array(128), duckingUntil: 0 };
-  }
-
-  _buildRecorderNode() {
-    const ctx = this.ctx;
-    this.recNode = new AudioWorkletNode(ctx, 'multi-stem-recorder', { numberOfInputs: 5, numberOfOutputs: 0 });
-    for (let i = 0; i < 4; i++) this.strips[i].panner.connect(this.recNode, 0, i);
-    this.masterOut.connect(this.recNode, 0, 4);
-    this.recNode.port.onmessage = (e) => {
-      if (e.data && e.data.type === 'chunk') this._handleRecorderChunk(e.data.time, e.data.frames, e.data.channels);
-    };
+    return { input, duckGain, fader, panner, sendGain, analyser, meterBuf: new Float32Array(128), duckingUntil: 0 };
   }
 
   _handleRecorderChunk(blockStartTime, frames, channels) {
     const rec = this.recorder;
     if (rec.status !== 'recording') return;
-    const sr = rec.sampleRate;
-    const blockEndTime = blockStartTime + frames / sr;
+    const sr = rec.sampleRate, blockEndTime = blockStartTime + frames / sr;
     if (blockEndTime <= rec.startCtxTime) return;
-
-    const startOffset = blockStartTime < rec.startCtxTime
-      ? Math.max(0, Math.round((rec.startCtxTime - blockStartTime) * sr)) : 0;
+    const startOffset = blockStartTime < rec.startCtxTime ? Math.max(0, Math.round((rec.startCtxTime - blockStartTime) * sr)) : 0;
     const endOffset = rec.endCtxTime < Infinity && blockEndTime >= rec.endCtxTime
       ? Math.min(frames, Math.max(0, Math.round((rec.endCtxTime - blockStartTime) * sr))) : frames;
-
     if (endOffset > startOffset) {
       rec.chunks.push(channels.map(([l, r]) => [l.subarray(startOffset, endOffset), r.subarray(startOffset, endOffset)]));
     }
@@ -1621,10 +1682,8 @@ class RingsMachineEngine {
   }
 
   armRecording(mode, bars, onComplete) {
-    this.recorder.mode = mode;
-    this.recorder.bars = bars;
-    this.recorder.chunks = [];
-    this.recorder.onComplete = onComplete;
+    this.recorder.mode = mode; this.recorder.bars = bars;
+    this.recorder.chunks = []; this.recorder.onComplete = onComplete;
     this.recorder.status = 'armed';
     this.emit('rec', { status: 'armed', mode, bars });
     if (!this.isPlaying) this.start();
@@ -1639,34 +1698,27 @@ class RingsMachineEngine {
     this.emit('rec', { status: 'idle' });
     if (!wasRec || !rec.chunks.length) return;
 
-    const totalFrames = rec.chunks.reduce((s, ch) => s + ch[4][0].length, 0);
+    const totalFrames = rec.chunks.reduce((s, ch) => s + ch[5][0].length, 0);
     const assemble = (busIdx) => {
-      const l = new Float32Array(totalFrames);
-      const r = new Float32Array(totalFrames);
+      const l = new Float32Array(totalFrames), r = new Float32Array(totalFrames);
       let off = 0;
-      for (const ch of rec.chunks) {
-        l.set(ch[busIdx][0], off); r.set(ch[busIdx][1], off); off += ch[busIdx][0].length;
-      }
+      for (const ch of rec.chunks) { l.set(ch[busIdx][0], off); r.set(ch[busIdx][1], off); off += ch[busIdx][0].length; }
       return { l, r };
     };
-
-    const masterPair = rec.mode === 'full' ? assemble(4) : assemble(parseInt(rec.mode.replace('lane', ''), 10));
-    const stems = rec.mode === 'full' ? [0, 1, 2, 3].map(i => assemble(i)) : null;
-
+    const masterPair = rec.mode === 'full' ? assemble(5) : assemble(parseInt(rec.mode.replace('lane', ''), 10));
+    const stems = rec.mode === 'full' ? [0, 1, 2, 3, 4].map(i => assemble(i)) : null;
     rec.chunks = [];
     if (rec.onComplete) {
-      rec.onComplete({
-        sampleRate: rec.sampleRate, bpm: this.state.bpm, bars: rec.bars,
-        mode: rec.mode, durationSec: totalFrames / rec.sampleRate, master: masterPair, stems
-      });
+      rec.onComplete({ sampleRate: rec.sampleRate, bpm: this.state.bpm, bars: rec.bars, mode: rec.mode, durationSec: totalFrames / rec.sampleRate, master: masterPair, stems });
     }
   }
 
   _getEffectiveEngineParams(rowIndex) {
     const row = this.state.rows[rowIndex];
     const mods = this.rowLiveMods[rowIndex] || {};
+    const defs = ENGINE_PARAM_DEFS[LANE_DEFS[rowIndex].engineType];
     const out = { ...row.engine };
-    for (const p of RINGS_PARAMS) {
+    for (const p of defs) {
       const m = mods[`eng.${p.key}`];
       if (m) out[p.key] = clamp(out[p.key] + m, p.min, p.max);
     }
@@ -1679,24 +1731,16 @@ class RingsMachineEngine {
     const anySolo = this.state.rows.some(r => r.mix.solo);
 
     this.state.rows.forEach((row, i) => {
-      const strip = this.strips[i];
-      if (!strip) return;
-      const m = row.mix;
-      const mod = this.rowLiveMods[i] || {};
+      const strip = this.strips[i]; if (!strip) return;
+      const m = row.mix, mod = this.rowLiveMods[i] || {};
       const audible = !m.mute && (!anySolo || m.solo);
-
-      const bandDef = MIX_BAND_MODES.find(b => b.id === m.bandMode) || MIX_BAND_MODES[4];
-      strip.hp1.frequency.setTargetAtTime(bandDef.hp, t, 0.02);
-      strip.hp2.frequency.setTargetAtTime(bandDef.hp, t, 0.02);
-      strip.lp1.frequency.setTargetAtTime(bandDef.lp, t, 0.02);
-      strip.lp2.frequency.setTargetAtTime(bandDef.lp, t, 0.02);
 
       strip.fader.gain.setTargetAtTime(audible ? clamp(m.volume + (mod['mix.volume'] || 0), 0, 1.2) : 0, t, 0.015);
       strip.panner.pan.setTargetAtTime(clamp(m.pan + (mod['mix.pan'] || 0), -1, 1), t, 0.015);
       strip.sendGain.gain.setTargetAtTime(audible ? clamp(m.send + (mod['mix.send'] || 0), 0, 1) : 0, t, 0.015);
 
-      if (this.ringsNodes[i]) {
-        this.ringsNodes[i].port.postMessage({ type: 'params', params: this._getEffectiveEngineParams(i) });
+      if (this.voiceNodes[i]) {
+        this.voiceNodes[i].port.postMessage({ type: 'params', params: this._getEffectiveEngineParams(i) });
       }
     });
 
@@ -1712,33 +1756,22 @@ class RingsMachineEngine {
     this.delayFilterL.frequency.setTargetAtTime(sfx.delayFilterHz, t, 0.03);
     this.delayFilterR.frequency.setTargetAtTime(sfx.delayFilterHz * 0.92, t, 0.03);
     this.delayReturn.gain.setTargetAtTime(sfx.delayAmount * 0.85, t, 0.02);
-    this.sendReverbGain.gain.setTargetAtTime(sfx.sendReverb * 0.68, t, 0.02);
+    this.sendReverbGain.gain.setTargetAtTime(sfx.sendReverb * 0.65, t, 0.02);
 
     const gfx = this.state.globalFx;
     this.globalHpf.frequency.setTargetAtTime(gfx.hpfHz, t, 0.02);
     this.globalHpf.Q.setTargetAtTime(gfx.filterReso, t, 0.02);
     this.globalLpf.frequency.setTargetAtTime(gfx.lpfHz, t, 0.02);
     this.globalLpf.Q.setTargetAtTime(gfx.filterReso, t, 0.02);
-    this.globalRevDry.gain.setTargetAtTime(1 - gfx.reverbMix * 0.42, t, 0.03);
-    this.globalRevWet.gain.setTargetAtTime(gfx.reverbMix * 0.72, t, 0.03);
-
-    this.tapeShaper.curve = this._makeTanhCurve(1 + gfx.tapeDrive * 1.6);
+    this.tapeShaper.curve = this._makeTanhCurve(1 + gfx.tapeDrive * 1.8);
     this.tapeFlutterGain.gain.setTargetAtTime(gfx.tapeFlutter * 0.0020, t, 0.03);
     this.tapeToneFilter.frequency.setTargetAtTime(2200 + gfx.tapeTone * 15800, t, 0.03);
-
-    this.chromaChorusDepth.gain.setTargetAtTime(gfx.chromaMovement * 0.0034, t, 0.03);
-    this.chromaChorusWet.gain.setTargetAtTime(gfx.chromaMovement * 0.36, t, 0.03);
-    this.chromaDiffWet.gain.setTargetAtTime(gfx.chromaDiffusion * 0.40, t, 0.03);
-    this.chromaChorusLfo.frequency.setTargetAtTime(0.3 + gfx.chromaBroken * 3.2, t, 0.05);
-    this.tapeFlutterLfo.frequency.setTargetAtTime(0.9 + gfx.chromaBroken * 3.8, t, 0.05);
-    this.chromaTiltShelf.gain.setTargetAtTime((gfx.chromaTilt - 0.5) * 8, t, 0.03);
   }
 
   _evaluateModulators(rowIndex) {
     const row = this.state.rows[rowIndex];
-    const targets = getModTargetsForRow();
-    const offsets = {};
-    const liveValues = [];
+    const targets = getModTargetsForRow(rowIndex);
+    const offsets = {}, liveValues = [];
     const beatsElapsed = this.masterTicks / 4;
 
     row.modulators.forEach((mod, mIdx) => {
@@ -1775,16 +1808,15 @@ class RingsMachineEngine {
 
   _triggerCollisionDuck(when, velocity) {
     if (!this.ctx) return;
-    [1, 2, 3].forEach((targetIdx, idx) => {
-      const strip = this.strips[targetIdx];
-      if (!strip) return;
+    [1, 2, 3, 4].forEach((targetIdx, idx) => {
+      const strip = this.strips[targetIdx]; if (!strip) return;
       const row = this.state.rows[targetIdx];
       const modDuck = (this.rowLiveMods[targetIdx] && this.rowLiveMods[targetIdx]['mix.duckDepth']) || 0;
-      const depth = clamp(row.mix.duckDepth + modDuck, 0, 1) * [0.85, 0.55, 0.35][idx] * velocity;
+      const depth = clamp(row.mix.duckDepth + modDuck, 0, 1) * [0.88, 0.58, 0.42, 0.45][idx] * velocity;
       if (depth <= 0.01) return;
 
-      const floorGain = clamp(1 - depth, 0.16, 1);
-      const releaseSec = [0.22, 0.17, 0.12][idx];
+      const floorGain = clamp(1 - depth, 0.14, 1);
+      const releaseSec = [0.22, 0.16, 0.12, 0.18][idx];
       const g = strip.duckGain.gain;
       g.cancelScheduledValues(when);
       g.setValueAtTime(Math.max(floorGain, 0.3), when);
@@ -1801,9 +1833,10 @@ class RingsMachineEngine {
     const now = this.ctx.currentTime + 0.04;
     this.masterTicks = 0;
     this.nextBaseTime = now;
-    this.rowNextTime = [now, now, now, now];
-    this.rowStepIdx = [0, 0, 0, 0];
-    this.rowDir = [1, 1, 1, 1];
+    this.rowNextTime = [now, now, now, now, now];
+    this.rowStepIdx = [0, 0, 0, 0, 0];
+    this.rowDir = [1, 1, 1, 1, 1];
+    this.rowStepCounter = [0, 0, 0, 0, 0];
     this.timerId = setInterval(() => this._schedulerTick(), this.lookaheadMs);
   }
 
@@ -1813,54 +1846,135 @@ class RingsMachineEngine {
     if (this.recorder.status !== 'idle') this.stopRecording();
   }
 
-  setBPM(bpm) { this.state.bpm = clamp(Number(bpm) || 126, 50, 190); this._syncMixAndFx(); }
+  setBPM(bpm) { this.state.bpm = clamp(Number(bpm) || 126, 60, 175); this._syncMixAndFx(); }
   setRootKey(rootIndex) { this.state.rootIndex = ((rootIndex % 12) + 12) % 12; }
-  setChordType(chordName) { if (CHORD_TYPES[chordName]) this.state.chordName = chordName; }
+  setScale(scaleName) { if (SCALE_TYPES[scaleName]) this.state.scaleName = scaleName; }
 
-  mutateTuringRow(rowIndex) {
+  // Musical smart randomization with guardrails per engine type
+  randomizeRow(rowIndex, includeEngine = true) {
     const row = this.state.rows[rowIndex];
-    const palette = getScalePalette(this.state.rootIndex, this.state.chordName, row.seq.baseOctave, row.seq.octaveSpan);
-    row.steps.forEach((step) => {
-      step.active = Math.random() < row.seq.gateDensity;
-      step.legato = step.active && Math.random() < row.seq.legatoProb;
-      step.noteIdx = Math.floor(Math.random() * palette.length);
-      step.velocity = 0.58 + Math.random() * 0.38;
+    const def = LANE_DEFS[rowIndex];
+    const et = def.engineType;
+
+    // Polymetric step lengths
+    if (et === 'stomp') {
+      row.seq.stepLength = [8, 8, 6, 7][Math.floor(Math.random() * 4)];
+      row.seq.noteValue = '1/16';
+    } else if (et === 'rings') {
+      row.seq.stepLength = 4 + Math.floor(Math.random() * 5);
+      row.seq.noteValue = ['1/8', '1/8', '1/16'][Math.floor(Math.random() * 3)];
+    } else {
+      row.seq.stepLength = 3 + Math.floor(Math.random() * 6);
+      row.seq.noteValue = ['1/16', '1/16', '1/8', '1/16T'][Math.floor(Math.random() * 4)];
+    }
+
+    row.seq.swing = Math.round((Math.random() * 0.38) * 100) / 100;
+    row.seq.wonk = Math.round((Math.random() * 0.35) * 100) / 100;
+
+    const palLen = getMelodicPalette(this.state.rootIndex, this.state.scaleName, row.seq.baseOctave, row.seq.octaveSpan).length;
+    const density = et === 'stomp' ? 0.45 : et === 'rings' ? row.seq.gateDensity : (0.35 + Math.random() * 0.40);
+
+    row.steps.forEach((s, idx) => {
+      s.active = et === 'stomp' && idx === 0 ? true : Math.random() < density;
+      s.velIdx = idx % 4 === 0 ? 2 : Math.floor(Math.random() * 3);
+      s.intervalIdx = et === 'stomp' ? (Math.random() < 0.7 ? 0 : Math.floor(Math.random() * 3)) : Math.floor(Math.random() * RHYTHMIC_INTERVALS.length);
+      s.noteIdx = Math.floor(Math.random() * palLen);
+      s.modFlag = s.active && Math.random() < (et === 'bass' ? 0.25 : 0.16);
     });
+
+    if (includeEngine) this.randomizeEngineOnly(rowIndex);
   }
 
-  randomizeSequencerSettings(rowIndex) {
+  randomizeEngineOnly(rowIndex) {
     const row = this.state.rows[rowIndex];
-    const divs = NOTE_DIVISIONS.map(d => d.id);
-    row.seq.noteValue = divs[Math.floor(Math.random() * divs.length)];
-    row.seq.stepLength = 3 + Math.floor(Math.random() * 6);
-    row.seq.direction = PLAY_DIRECTIONS[Math.floor(Math.random() * PLAY_DIRECTIONS.length)];
-    row.seq.drift = Math.round((Math.random() * 0.75) * 100) / 100;
-    row.seq.gateDensity = Math.round((0.30 + Math.random() * 0.65) * 100) / 100;
-    row.seq.legatoProb = Math.round((Math.random() * 0.45) * 100) / 100;
-    row.seq.baseOctave = 1 + Math.floor(Math.random() * 5);
-    row.seq.octaveSpan = 1 + Math.floor(Math.random() * 3);
-    row.seq.accent = Math.round((Math.random() * 0.6) * 100) / 100;
-    this.mutateTuringRow(rowIndex);
-  }
+    const et = LANE_DEFS[rowIndex].engineType;
+    const eng = row.engine;
 
-  randomizeRingsEngine(rowIndex) {
-    const eng = this.state.rows[rowIndex].engine;
-    eng.model = RINGS_MODELS[Math.floor(Math.random() * RINGS_MODELS.length)].value;
-    eng.exciter = RINGS_EXCITERS[Math.floor(Math.random() * RINGS_EXCITERS.length)].value;
-    for (const p of RINGS_PARAMS) {
-      if (p.key === 'octave') {
-        eng.octave = [-1, 0, 0, 1][Math.floor(Math.random() * 4)];
-      } else if (p.key === 'polyphony') {
-        eng.polyphony = 1 + Math.floor(Math.random() * 4);
-      } else if (p.key === 'pitchEnv') {
-        eng.pitchEnv = Math.random() < 0.35 ? (Math.random() * 1.4 - 0.5) : 0;
-      } else if (p.key === 'subMix') {
-        eng.subMix = Math.random() * 0.55;
-      } else {
-        eng[p.key] = p.min + (0.08 + Math.random() * 0.85) * (p.max - p.min);
+    if (et === 'stomp') {
+      eng.tune = Math.round((Math.random() * 8 - 4) * 2) / 2;
+      eng.bodyShape = Math.random() * 0.45;
+      eng.pitchDrop = Math.random() < 0.25 ? -(0.3 + Math.random() * 0.9) : (0.9 + Math.random() * 2.1);
+      eng.pitchDecay = 0.025 + Math.random() * 0.085;
+      eng.decay = 0.16 + Math.random() * 0.34;
+      eng.fmAmt = Math.random() * 0.32;
+      eng.fmRatio = 0.75 + Math.random() * 2.5;
+      eng.clickAmt = 0.15 + Math.random() * 0.65;
+      eng.rumbleAmt = Math.random() * 0.62;
+      eng.cutoff = 280 + Math.random() * 1400;
+      eng.drive = 0.1 + Math.random() * 0.45;
+    } else if (et === 'bass') {
+      eng.oscMix = Math.random() * 0.75;
+      eng.fold = Math.random() * 0.65;
+      eng.fmAmt = Math.random() * 0.45;
+      eng.cutoff = 110 + Math.random() * 480;
+      eng.reso = 0.15 + Math.random() * 0.62;
+      eng.envMod = 0.3 + Math.random() * 0.65;
+      eng.filterDecay = 0.06 + Math.random() * 0.24;
+      eng.decay = 0.14 + Math.random() * 0.32;
+      eng.drive = 0.08 + Math.random() * 0.5;
+    } else if (et === 'perc') {
+      eng.material = Math.random();
+      eng.bend = Math.random() * 1.6 - 0.6;
+      eng.bendTime = 0.02 + Math.random() * 0.09;
+      eng.decay = 0.06 + Math.random() * 0.26;
+      eng.rattleAmt = Math.random() * 0.68;
+      eng.rattleTone = Math.random();
+      eng.tone = 0.25 + Math.random() * 0.70;
+      eng.octave = [-1, 0, 0, 1][Math.floor(Math.random() * 4)];
+    } else if (et === 'indus') {
+      eng.clangRatio = 1.3 + Math.random() * 5.8;
+      eng.fmAmt = 0.2 + Math.random() * 0.75;
+      eng.combAmt = Math.random() * 0.85;
+      eng.combFb = 0.2 + Math.random() * 0.65;
+      eng.crumble = 0.15 + Math.random() * 0.8;
+      eng.filterFreq = 700 + Math.random() * 5500;
+      eng.filterQ = 1.2 + Math.random() * 7.5;
+      eng.decay = 0.05 + Math.random() * 0.36;
+      eng.drive = 0.1 + Math.random() * 0.65;
+    } else if (et === 'rings') {
+      eng.model = RINGS_MODELS[Math.floor(Math.random() * RINGS_MODELS.length)].value;
+      eng.exciter = RINGS_EXCITERS[Math.floor(Math.random() * RINGS_EXCITERS.length)].value;
+      for (const p of ENGINE_PARAM_DEFS.rings) {
+        if (p.key === 'octave') eng.octave = [-1, 0, 0, 1][Math.floor(Math.random() * 4)];
+        else if (p.key === 'polyphony') eng.polyphony = 2 + Math.floor(Math.random() * 3);
+        else eng[p.key] = p.min + (0.12 + Math.random() * 0.76) * (p.max - p.min);
       }
     }
     this._syncMixAndFx();
+  }
+
+  mutateTuringRow(rowIndex) {
+    const row = this.state.rows[rowIndex];
+    const palLen = getMelodicPalette(this.state.rootIndex, this.state.scaleName, row.seq.baseOctave, row.seq.octaveSpan).length;
+    row.steps.forEach(s => {
+      s.active = Math.random() < row.seq.gateDensity;
+      s.velIdx = Math.floor(Math.random() * 3);
+      s.noteIdx = Math.floor(Math.random() * palLen);
+      s.intervalIdx = Math.floor(Math.random() * RHYTHMIC_INTERVALS.length);
+      s.modFlag = s.active && Math.random() < 0.18;
+    });
+  }
+
+  evolveOneDetail() {
+    const rIdx = Math.floor(Math.random() * 5);
+    const row = this.state.rows[rIdx];
+    const sIdx = Math.floor(Math.random() * row.seq.stepLength);
+    const step = row.steps[sIdx];
+    const roll = Math.random();
+    if (roll < 0.30) {
+      step.velIdx = (step.velIdx + 1) % 3;
+      return `EVOLVED ${LANE_DEFS[rIdx].code} STEP ${sIdx + 1} VELOCITY`;
+    } else if (roll < 0.55) {
+      step.modFlag = !step.modFlag;
+      return `EVOLVED ${LANE_DEFS[rIdx].code} STEP ${sIdx + 1} ${LANE_DEFS[rIdx].stepTag}`;
+    } else if (roll < 0.80) {
+      if (rIdx === 4) step.noteIdx = (step.noteIdx + (Math.random() < 0.5 ? 1 : 2)) % 14;
+      else step.intervalIdx = (step.intervalIdx + 1) % RHYTHMIC_INTERVALS.length;
+      return `EVOLVED ${LANE_DEFS[rIdx].code} STEP ${sIdx + 1} PITCH`;
+    } else {
+      if (rIdx !== 0 || sIdx !== 0) step.active = !step.active;
+      return `EVOLVED ${LANE_DEFS[rIdx].code} STEP ${sIdx + 1} GATE`;
+    }
   }
 
   _advanceStepIndex(rowIndex) {
@@ -1880,6 +1994,7 @@ class RingsMachineEngine {
       }
     } else cur = Math.floor(Math.random() * len);
     this.rowStepIdx[rowIndex] = cur;
+    this.rowStepCounter[rowIndex]++;
   }
 
   _schedulerTick() {
@@ -1903,12 +2018,12 @@ class RingsMachineEngine {
         this.emit('rec', { status: 'recording', startTime: rec.startCtxTime, bars: rec.bars });
       }
 
-      for (let r = 0; r < 4; r++) this._evaluateModulators(r);
+      for (let r = 0; r < 5; r++) this._evaluateModulators(r);
       this._syncMixAndFx(this.nextBaseTime);
 
       const clockTime = this.nextBaseTime;
       setTimeout(() => {
-        this.emit('clock', { barNum, beatNum, subNum, stepInBar });
+        this.emit('clock', { barNum, beatNum, subNum });
         this._sampleMeters();
       }, Math.max(0, (clockTime - this.ctx.currentTime) * 1000));
 
@@ -1916,50 +2031,63 @@ class RingsMachineEngine {
       this.nextBaseTime += sixteenthSec;
     }
 
-    for (let r = 0; r < 4; r++) {
+    for (let r = 0; r < 5; r++) {
       const row = this.state.rows[r];
+      const def = LANE_DEFS[r];
       const divObj = NOTE_DIVISIONS.find(d => d.id === row.seq.noteValue) || NOTE_DIVISIONS[3];
       const stepDur = (60 / this.state.bpm) * divObj.beats;
 
       while (this.rowNextTime[r] < horizon) {
-        const when = this.rowNextTime[r];
-        const stepLen = clamp(Math.round(row.seq.stepLength), 1, 8);
+        const baseWhen = this.rowNextTime[r];
+        const mods = this.rowLiveMods[r] || {};
+        const stepLen = clamp(Math.round(row.seq.stepLength + (mods['seq.stepLength'] || 0)), 1, 8);
         const stepIdx = this.rowStepIdx[r] % stepLen;
         const step = row.steps[stepIdx];
-        const mods = this.rowLiveMods[r] || {};
+
+        const swing = clamp(row.seq.swing + (mods['seq.swing'] || 0), 0, 0.75);
+        const wonk = clamp(row.seq.wonk + (mods['seq.wonk'] || 0), 0, 1);
+        const isOddStep = (this.rowStepCounter[r] % 2) === 1;
+        const swingOffset = isOddStep ? swing * stepDur * 0.48 : 0;
+        const wonkOffset = wonk * (Math.random() * 2 - 1) * 0.018;
+        const when = Math.max(this.ctx.currentTime + 0.002, baseWhen + swingOffset + wonkOffset);
 
         const drift = clamp(row.seq.drift + (mods['seq.drift'] || 0), 0, 1);
         const gateDensity = clamp(row.seq.gateDensity + (mods['seq.gateDensity'] || 0), 0, 1);
-        const legatoProb = clamp(row.seq.legatoProb + (mods['seq.legatoProb'] || 0), 0, 1);
-        const pitchSpread = mods['seq.pitchSpread'] || 0;
-        const accentMod = clamp(row.seq.accent + (mods['seq.accent'] || 0), 0, 1);
+        const pitchSpread = clamp(row.seq.pitchSpread + (mods['seq.pitchSpread'] || 0), -1, 1);
 
-        const palette = getScalePalette(this.state.rootIndex, this.state.chordName, row.seq.baseOctave, row.seq.octaveSpan);
-
-        // Turing Machine Evolution: Drift probability mutates the register step
         let mutated = false;
         if (drift > 0.001 && Math.random() < drift) {
           step.active = Math.random() < gateDensity;
-          step.legato = step.active && Math.random() < legatoProb;
-          step.noteIdx = Math.floor(Math.random() * palette.length);
-          step.velocity = 0.58 + Math.random() * 0.38;
+          step.velIdx = Math.floor(Math.random() * 3);
+          if (def.turingRow) {
+            const palLen = getMelodicPalette(this.state.rootIndex, this.state.scaleName, row.seq.baseOctave, row.seq.octaveSpan).length;
+            step.noteIdx = Math.floor(Math.random() * palLen);
+          } else {
+            step.intervalIdx = Math.floor(Math.random() * RHYTHMIC_INTERVALS.length);
+          }
+          step.modFlag = step.active && Math.random() < 0.18;
           mutated = true;
         }
 
-        const safeIdx = ((step.noteIdx + Math.round(pitchSpread * palette.length * 0.5)) % palette.length + palette.length) % palette.length;
-        const target = palette[safeIdx];
-        const vel = clamp(step.velocity + (stepIdx % 4 === 0 ? accentMod * 0.25 : 0), 0.18, 0.98);
+        const target = getStepTarget(row, step, this.state.rootIndex, this.state.scaleName, pitchSpread);
+        const vel = VEL_LEVELS[step.velIdx]?.val ?? 0.74;
 
-        if (step.active && this.ringsNodes[r]) {
-          this.ringsNodes[r].port.postMessage({
-            type: 'trigger',
-            time: when,
-            freq: target.hz,
-            vel,
-            legato: step.legato,
-            params: this._getEffectiveEngineParams(r)
+        if (step.active && this.voiceNodes[r]) {
+          const isSlide = (r === 1 || r === 4) && step.modFlag;
+          const isFlam  = (r === 0 || r === 2 || r === 3) && step.modFlag;
+          const engParams = this._getEffectiveEngineParams(r);
+
+          this.voiceNodes[r].port.postMessage({
+            type: 'trigger', time: when, freq: target.hz, vel, legato: isSlide, params: engParams
           });
-          if (!step.legato && r === 0) this._triggerCollisionDuck(when, vel);
+
+          if (isFlam) {
+            this.voiceNodes[r].port.postMessage({
+              type: 'trigger', time: when + 0.032, freq: target.hz * 1.04, vel: vel * 0.62, legato: false, params: engParams
+            });
+          }
+
+          if (r === 0) this._triggerCollisionDuck(when, vel);
         }
 
         const noteLabel = step.active ? target.note : '—';
@@ -1987,15 +2115,17 @@ class RingsMachineEngine {
 }
 
 /* ============================================================================
- * 7. UI WIRING & STATE CONTROLLER
+ * 6. UI CONTROLLER & INTERACTIONS
  * ==========================================================================*/
 const state = createDefaultState();
-const engine = new RingsMachineEngine(state);
+const engine = new MinSeqAudioEngine(state);
 const songDB = new SongLibraryDB();
 
 let selectedRow = 0;
 let activeModal = null;
-let activePlayhead = [-1, -1, -1, -1];
+let activePlayhead = [-1, -1, -1, -1, -1];
+let keptSnapshot = null;
+let undoSnapshot = null;
 let previewSource = null;
 let previewSongId = null;
 let recTimerInterval = null;
@@ -2021,13 +2151,29 @@ const recTimer = document.getElementById('recTimer');
 const presetList = document.getElementById('presetList');
 const songList = document.getElementById('songList');
 const songCountLabel = document.getElementById('songCountLabel');
+const btnUndo = document.getElementById('btnUndo');
+const keepStatus = document.getElementById('keepStatus');
 const toastEl = document.getElementById('toast');
 
 function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.add('show');
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+
+function pushUndo() {
+  undoSnapshot = JSON.parse(JSON.stringify(state));
+  btnUndo.disabled = false;
+}
+
+function applyStateSnapshot(snap) {
+  Object.assign(state, JSON.parse(JSON.stringify(snap)));
+  inpBpm.value = state.bpm; selRoot.value = state.rootIndex; selChord.value = state.scaleName;
+  engine._syncMixAndFx();
+  renderSequencerGrid();
+  renderMixPage();
+  if (activeModal) renderModal();
 }
 
 ROOT_NOTES.forEach((n, i) => {
@@ -2035,9 +2181,9 @@ ROOT_NOTES.forEach((n, i) => {
   if (i === state.rootIndex) o.selected = true;
   selRoot.appendChild(o);
 });
-Object.keys(CHORD_TYPES).forEach(name => {
+Object.keys(SCALE_TYPES).forEach(name => {
   const o = document.createElement('option'); o.value = name; o.textContent = name;
-  if (name === state.chordName) o.selected = true;
+  if (name === state.scaleName) o.selected = true;
   selChord.appendChild(o);
 });
 inpBpm.value = state.bpm;
@@ -2046,7 +2192,7 @@ btnPlay.addEventListener('click', async () => {
   if (engine.isPlaying) {
     engine.stop();
     btnPlay.textContent = 'PLAY'; btnPlay.classList.remove('active');
-    activePlayhead = [-1, -1, -1, -1]; renderSequencerGrid();
+    activePlayhead = [-1, -1, -1, -1, -1]; renderSequencerGrid();
   } else {
     await engine.start();
     btnPlay.textContent = 'STOP'; btnPlay.classList.add('active');
@@ -2054,7 +2200,37 @@ btnPlay.addEventListener('click', async () => {
 });
 inpBpm.addEventListener('change', () => { engine.setBPM(inpBpm.value); inpBpm.value = state.bpm; });
 selRoot.addEventListener('change', () => { engine.setRootKey(parseInt(selRoot.value, 10)); renderSequencerGrid(); });
-selChord.addEventListener('change', () => { engine.setChordType(selChord.value); renderSequencerGrid(); });
+selChord.addEventListener('change', () => { engine.setScale(selChord.value); renderSequencerGrid(); });
+
+document.getElementById('btnRndAll').addEventListener('click', () => {
+  pushUndo();
+  for (let i = 0; i < 5; i++) engine.randomizeRow(i, true);
+  renderSequencerGrid();
+  renderMixPage();
+  showToast('RANDOMIZED ALL 5 LANES');
+});
+
+document.getElementById('btnKeep').addEventListener('click', () => {
+  keptSnapshot = JSON.parse(JSON.stringify(state));
+  undoSnapshot = JSON.parse(JSON.stringify(state));
+  btnUndo.disabled = false;
+  keepStatus.textContent = `SNAPSHOT KEPT @ ${new Date().toLocaleTimeString([], { hour12: false })}`;
+  showToast('GROOVE SNAPSHOT KEPT');
+});
+
+btnUndo.addEventListener('click', () => {
+  const target = undoSnapshot || keptSnapshot;
+  if (!target) return;
+  applyStateSnapshot(target);
+  showToast('RESTORED PREVIOUS SNAPSHOT');
+});
+
+document.getElementById('btnEvolve').addEventListener('click', () => {
+  pushUndo();
+  const msg = engine.evolveOneDetail();
+  renderSequencerGrid();
+  showToast(msg);
+});
 
 document.querySelectorAll('.nav-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -2075,12 +2251,9 @@ function selectRow(rowIndex) {
 function renderSequencerGrid() {
   seqContainer.innerHTML = '';
   state.rows.forEach((row, rIdx) => {
-    const code = LANE_CODES[rIdx];
-    const palette = getScalePalette(state.rootIndex, state.chordName, row.seq.baseOctave, row.seq.octaveSpan);
-    const bandObj = MIX_BAND_MODES.find(b => b.id === row.mix.bandMode) || MIX_BAND_MODES[4];
-
+    const def = LANE_DEFS[rIdx];
     const rowEl = document.createElement('div');
-    rowEl.className = `seq-row${selectedRow === rIdx ? ' selected' : ''}`;
+    rowEl.className = `seq-row${selectedRow === rIdx ? ' selected' : ''}${row.mix.mute ? ' muted' : ''}`;
 
     const head = document.createElement('div');
     head.className = 'seq-row-head';
@@ -2088,121 +2261,176 @@ function renderSequencerGrid() {
     const idWrap = document.createElement('div');
     idWrap.className = 'seq-row-id';
     idWrap.innerHTML = `
-      <span class="seq-num">${code}</span>
-      <span class="seq-name">RINGS · ${row.engine.model.toUpperCase()}</span>
-      <span class="seq-band">${row.seq.noteValue} · ${row.seq.stepLength} ST · DRIFT ${Math.round(row.seq.drift * 100)}% · DENS ${Math.round(row.seq.gateDensity * 100)}% · ${bandObj.label}</span>
+      <span class="seq-num">${def.code}</span>
+      <span class="seq-name">${def.name}</span>
+      <span class="seq-band">${row.seq.noteValue} · ${row.seq.stepLength} ST · SWG ${Math.round(row.seq.swing * 100)}%</span>
     `;
     idWrap.addEventListener('click', () => selectRow(rIdx));
 
     const metaWrap = document.createElement('div');
     metaWrap.className = 'seq-row-meta';
+
+    // Inline Turing Drift & Density for Row 05 RINGS
+    if (def.turingRow) {
+      const tInline = document.createElement('div'); tInline.className = 'turing-inline';
+      tInline.innerHTML = `
+        <div class="turing-slider-wrap">
+          <span>DRIFT <b id="tDriftLbl-${rIdx}">${Math.round(row.seq.drift * 100)}%</b></span>
+          <input type="range" min="0" max="1" step="0.01" value="${row.seq.drift}" id="tDriftInp-${rIdx}">
+        </div>
+        <div class="turing-slider-wrap">
+          <span>DENS <b id="tDensLbl-${rIdx}">${Math.round(row.seq.gateDensity * 100)}%</b></span>
+          <input type="range" min="0" max="1" step="0.01" value="${row.seq.gateDensity}" id="tDensInp-${rIdx}">
+        </div>
+      `;
+      tInline.querySelector(`#tDriftInp-${rIdx}`).addEventListener('input', (e) => {
+        row.seq.drift = parseFloat(e.target.value);
+        tInline.querySelector(`#tDriftLbl-${rIdx}`).textContent = `${Math.round(row.seq.drift * 100)}%`;
+      });
+      tInline.querySelector(`#tDensInp-${rIdx}`).addEventListener('input', (e) => {
+        row.seq.gateDensity = parseFloat(e.target.value);
+        tInline.querySelector(`#tDensLbl-${rIdx}`).textContent = `${Math.round(row.seq.gateDensity * 100)}%`;
+      });
+      metaWrap.appendChild(tInline);
+    }
+
     const noteBadge = document.createElement('span');
     noteBadge.className = 'note-badge'; noteBadge.id = `rowNote-${rIdx}`; noteBadge.textContent = '—';
+    metaWrap.appendChild(noteBadge);
 
-    const btnLock = document.createElement('button');
-    btnLock.className = `mini-btn${row.seq.drift === 0 ? ' active' : ''}`;
-    btnLock.textContent = row.seq.drift === 0 ? 'LOCKED' : 'DRIFT';
-    btnLock.title = 'Toggle Turing Drift 0% Lock';
-    btnLock.addEventListener('click', (e) => {
-      e.stopPropagation();
-      row.seq.drift = row.seq.drift === 0 ? 0.20 : 0;
-      renderSequencerGrid();
-      if (activeModal === 'seq' && selectedRow === rIdx) renderModal();
+    if (def.supportsAtonal) {
+      const btnAtonal = document.createElement('button');
+      btnAtonal.className = `mini-btn${row.seq.atonal ? ' active' : ''}`;
+      btnAtonal.textContent = row.seq.atonal ? 'ATONAL' : 'SCALE';
+      btnAtonal.title = 'Toggle Scale Lock vs Atonal Ratios';
+      btnAtonal.addEventListener('click', (e) => {
+        e.stopPropagation();
+        row.seq.atonal = !row.seq.atonal;
+        renderSequencerGrid();
+      });
+      metaWrap.appendChild(btnAtonal);
+    }
+
+    if (def.turingRow) {
+      const btnLock = document.createElement('button');
+      btnLock.className = `mini-btn${row.seq.drift === 0 ? ' active' : ''}`;
+      btnLock.textContent = row.seq.drift === 0 ? 'LOCKED' : 'LOCK';
+      btnLock.addEventListener('click', (e) => {
+        e.stopPropagation();
+        row.seq.drift = row.seq.drift === 0 ? 0.18 : 0;
+        renderSequencerGrid();
+      });
+      const btnMut = document.createElement('button');
+      btnMut.className = 'mini-btn'; btnMut.textContent = 'MUTATE';
+      btnMut.addEventListener('click', (e) => { e.stopPropagation(); engine.mutateTuringRow(rIdx); renderSequencerGrid(); });
+      metaWrap.append(btnLock, btnMut);
+    }
+
+    const btnRnd = document.createElement('button');
+    btnRnd.className = 'mini-btn'; btnRnd.textContent = 'RND';
+    btnRnd.addEventListener('click', (e) => {
+      e.stopPropagation(); pushUndo(); engine.randomizeRow(rIdx, true); renderSequencerGrid();
     });
 
-    const btnMutate = document.createElement('button');
-    btnMutate.className = 'mini-btn'; btnMutate.textContent = 'MUTATE';
-    btnMutate.addEventListener('click', (e) => { e.stopPropagation(); engine.mutateTuringRow(rIdx); renderSequencerGrid(); });
+    const btnMute = document.createElement('button');
+    btnMute.className = `mini-btn${row.mix.mute ? ' active' : ''}`;
+    btnMute.textContent = row.mix.mute ? 'MUTED' : 'MUTE';
+    btnMute.addEventListener('click', (e) => {
+      e.stopPropagation();
+      row.mix.mute = !row.mix.mute;
+      engine._syncMixAndFx();
+      renderSequencerGrid();
+      renderMixPage();
+    });
 
-    metaWrap.append(noteBadge, btnLock, btnMutate);
+    metaWrap.append(btnRnd, btnMute);
     head.append(idWrap, metaWrap);
 
-    // 8 Interactive Turing Machine Step Cells
+    // 8 Clean Step Cells
     const grid = document.createElement('div');
     grid.className = 'step-grid';
 
+    const palLen = def.turingRow
+      ? getMelodicPalette(state.rootIndex, state.scaleName, row.seq.baseOctave, row.seq.octaveSpan).length
+      : RHYTHMIC_INTERVALS.length;
+
     row.steps.forEach((step, sIdx) => {
+      const target = getStepTarget(row, step, state.rootIndex, state.scaleName);
+      const velObj = VEL_LEVELS[step.velIdx] || VEL_LEVELS[1];
+
       const cell = document.createElement('div');
       cell.className = 'step-cell'
         + (sIdx >= row.seq.stepLength ? ' out-of-range' : '')
         + (!step.active ? ' rest' : '')
         + (activePlayhead[rIdx] === sIdx ? ' playhead' : '');
 
-      // Gate toggle bar
       const gateBar = document.createElement('div');
       gateBar.className = 'step-gate-bar';
       gateBar.innerHTML = `<span class="step-idx">${sIdx + 1}</span><span class="step-gate-lbl">${step.active ? 'ON' : 'REST'}</span>`;
       gateBar.addEventListener('click', (e) => {
-        e.stopPropagation();
-        selectedRow = rIdx;
-        step.active = !step.active;
-        renderSequencerGrid();
+        e.stopPropagation(); selectedRow = rIdx; step.active = !step.active; renderSequencerGrid();
       });
 
-      // Manual Note Selector (- / Select / +)
       const noteRow = document.createElement('div');
       noteRow.className = 'step-note-row';
 
       const btnDown = document.createElement('button');
       btnDown.className = 'step-nudge'; btnDown.textContent = '-';
       btnDown.addEventListener('click', (e) => {
-        e.stopPropagation();
-        selectedRow = rIdx;
-        step.noteIdx = (step.noteIdx - 1 + palette.length) % palette.length;
-        step.active = true;
-        renderSequencerGrid();
+        e.stopPropagation(); selectedRow = rIdx;
+        if (def.turingRow) step.noteIdx = (step.noteIdx - 1 + palLen) % palLen;
+        else step.intervalIdx = (step.intervalIdx - 1 + palLen) % palLen;
+        step.active = true; renderSequencerGrid();
       });
 
-      const noteSel = document.createElement('select');
-      noteSel.className = 'step-note-sel';
-      palette.forEach((p, pIdx) => {
-        const opt = document.createElement('option');
-        opt.value = pIdx; opt.textContent = p.note;
-        if (pIdx === (step.noteIdx % palette.length)) opt.selected = true;
-        noteSel.appendChild(opt);
-      });
-      noteSel.addEventListener('change', (e) => {
-        e.stopPropagation();
-        selectedRow = rIdx;
-        step.noteIdx = parseInt(noteSel.value, 10);
-        step.active = true;
-        renderSequencerGrid();
-      });
+      const pitchLbl = document.createElement('span');
+      pitchLbl.className = 'step-pitch-lbl';
+      pitchLbl.textContent = def.turingRow ? target.note : target.short;
 
       const btnUp = document.createElement('button');
       btnUp.className = 'step-nudge'; btnUp.textContent = '+';
       btnUp.addEventListener('click', (e) => {
-        e.stopPropagation();
-        selectedRow = rIdx;
-        step.noteIdx = (step.noteIdx + 1) % palette.length;
+        e.stopPropagation(); selectedRow = rIdx;
+        if (def.turingRow) step.noteIdx = (step.noteIdx + 1) % palLen;
+        else step.intervalIdx = (step.intervalIdx + 1) % palLen;
+        step.active = true; renderSequencerGrid();
+      });
+
+      noteRow.append(btnDown, pitchLbl, btnUp);
+
+      const foot = document.createElement('div');
+      foot.className = 'step-foot';
+
+      const btnVel = document.createElement('button');
+      btnVel.className = `step-sub-btn${step.velIdx === 2 ? ' active' : ''}`;
+      btnVel.textContent = velObj.label;
+      btnVel.title = 'Cycle Velocity: GHST / MED / ACC';
+      btnVel.addEventListener('click', (e) => {
+        e.stopPropagation(); selectedRow = rIdx;
+        step.velIdx = (step.velIdx + 1) % 3;
         step.active = true;
         renderSequencerGrid();
       });
 
-      noteRow.append(btnDown, noteSel, btnUp);
-
-      // Legato / Glide toggle
-      const foot = document.createElement('div');
-      foot.className = 'step-foot';
-      const btnTie = document.createElement('button');
-      btnTie.className = `step-tie-btn${step.legato ? ' active' : ''}`;
-      btnTie.textContent = step.legato ? 'LEGATO' : 'GLIDE';
-      btnTie.addEventListener('click', (e) => {
-        e.stopPropagation();
-        selectedRow = rIdx;
-        step.legato = !step.legato;
-        if (step.legato) step.active = true;
+      const btnFlag = document.createElement('button');
+      btnFlag.className = `step-sub-btn${step.modFlag ? ' active' : ''}`;
+      btnFlag.textContent = def.stepTag;
+      btnFlag.addEventListener('click', (e) => {
+        e.stopPropagation(); selectedRow = rIdx;
+        step.modFlag = !step.modFlag;
+        if (step.modFlag) step.active = true;
         renderSequencerGrid();
       });
-      foot.appendChild(btnTie);
 
+      foot.append(btnVel, btnFlag);
       cell.append(gateBar, noteRow, foot);
       grid.appendChild(cell);
     });
 
-    // Buttons directly underneath each sequencer strip
     const actions = document.createElement('div');
     actions.className = 'seq-row-actions';
+    const actLeft = document.createElement('div');
+    actLeft.className = 'seq-row-actions-left';
 
     const bEng = document.createElement('button'); bEng.textContent = 'ENGINE';
     bEng.addEventListener('click', () => { selectedRow = rIdx; openModal('engine'); });
@@ -2210,16 +2438,19 @@ function renderSequencerGrid() {
     const bSeq = document.createElement('button'); bSeq.textContent = 'SEQUENCER';
     bSeq.addEventListener('click', () => { selectedRow = rIdx; openModal('seq'); });
 
-    const bMod = document.createElement('button'); bMod.textContent = 'MODULATORS / LFOS';
+    const activeMods = row.modulators.filter(m => m.target !== 'none').length;
+    const bMod = document.createElement('button');
+    bMod.textContent = activeMods ? `MODULATORS (${activeMods})` : 'MODULATORS / LFOS';
     bMod.addEventListener('click', () => { selectedRow = rIdx; openModal('mod'); });
 
-    actions.append(bEng, bSeq, bMod);
+    actLeft.append(bEng, bSeq, bMod);
+    actions.append(actLeft);
     rowEl.append(head, grid, actions);
     seqContainer.appendChild(rowEl);
   });
 }
 
-// Modal Windows (Engine / Sequencer / Modulators)
+// Modals
 document.getElementById('btnCloseModal').addEventListener('click', closeModal);
 modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
 
@@ -2228,17 +2459,16 @@ function closeModal() { activeModal = null; modalBackdrop.classList.remove('open
 
 function renderModal() {
   const row = state.rows[selectedRow];
-  const code = LANE_CODES[selectedRow];
+  const def = LANE_DEFS[selectedRow];
   modalTitle.textContent = {
-    engine: `RINGS ENGINE · ${code}`,
-    seq:    `TURING SEQUENCER · ${code}`,
-    mod:    `MODULATORS / LFOS · ${code}`
+    engine: `${def.code} ${def.name} · ENGINE`,
+    seq:    `${def.code} ${def.name} · SEQUENCER`,
+    mod:    `${def.code} ${def.name} · MODULATORS`
   }[activeModal] || '';
 
   modalRowSwitcher.innerHTML = '';
-  LANE_CODES.forEach((c, idx) => {
-    const b = document.createElement('button');
-    b.textContent = c;
+  LANE_DEFS.forEach((d, idx) => {
+    const b = document.createElement('button'); b.textContent = `${d.code} ${d.name}`;
     if (idx === selectedRow) b.classList.add('active');
     b.addEventListener('click', () => selectRow(idx));
     modalRowSwitcher.appendChild(b);
@@ -2247,50 +2477,40 @@ function renderModal() {
   modalBody.innerHTML = '';
   if (activeModal === 'engine') {
     const toolbar = document.createElement('div'); toolbar.className = 'modal-toolbar';
-    toolbar.innerHTML = `<span class="modal-toolbar-meta">PHYSICAL MODELING RESONATOR · 4-VOICE POLYPHONIC</span>`;
-    const btnRndEng = document.createElement('button');
-    btnRndEng.textContent = 'RANDOM ENGINE';
+    toolbar.innerHTML = `<span class="modal-toolbar-meta">${def.engineType.toUpperCase()} SYNTHESIS ENGINE</span>`;
+    const btnRndEng = document.createElement('button'); btnRndEng.textContent = 'RANDOM ENGINE';
     btnRndEng.addEventListener('click', () => {
-      engine.randomizeRingsEngine(selectedRow);
-      renderModal();
-      renderSequencerGrid();
-      showToast(`RANDOMIZED RINGS ${code}`);
+      pushUndo(); engine.randomizeEngineOnly(selectedRow); renderModal(); showToast(`RANDOMIZED ${def.code} ENGINE`);
     });
     toolbar.appendChild(btnRndEng);
     modalBody.appendChild(toolbar);
 
     const grid = document.createElement('div'); grid.className = 'param-grid';
-    grid.append(
-      createSelectControl('Resonator Model', RINGS_MODELS, row.engine.model, v => {
-        row.engine.model = v; engine._syncMixAndFx(); renderSequencerGrid();
-      }),
-      createSelectControl('Exciter Source', RINGS_EXCITERS, row.engine.exciter, v => {
-        row.engine.exciter = v; engine._syncMixAndFx();
-      })
-    );
+    if (def.engineType === 'rings') {
+      grid.append(
+        createSelectControl('Resonator Model', RINGS_MODELS, row.engine.model, v => { row.engine.model = v; engine._syncMixAndFx(); }),
+        createSelectControl('Exciter Source', RINGS_EXCITERS, row.engine.exciter, v => { row.engine.exciter = v; engine._syncMixAndFx(); })
+      );
+    }
 
-    RINGS_PARAMS.forEach(p => {
+    ENGINE_PARAM_DEFS[def.engineType].forEach(p => {
       grid.appendChild(createSliderControl(p.label, p.min, p.max, p.step, row.engine[p.key],
         v => {
           row.engine[p.key] = (p.key === 'polyphony' || p.key === 'octave') ? Math.round(v) : v;
           engine._syncMixAndFx();
         },
-        v => p.key === 'polyphony' ? `${Math.round(v)} VOICES`
-           : p.key === 'octave' ? `${Math.round(v) >= 0 ? '+' : ''}${Math.round(v)} OCT`
-           : p.unit ? `${v.toFixed(3)}${p.unit}` : v.toFixed(2)
+        v => p.key === 'polyphony' ? `${Math.round(v)}v`
+           : p.key === 'octave' ? `${Math.round(v) >= 0 ? '+' : ''}${Math.round(v)} oct`
+           : p.unit ? `${v.toFixed(p.step < 0.01 ? 3 : p.step < 1 ? 2 : 0)}${p.unit}` : v.toFixed(2)
       ));
     });
     modalBody.appendChild(grid);
   } else if (activeModal === 'seq') {
     const toolbar = document.createElement('div'); toolbar.className = 'modal-toolbar';
-    toolbar.innerHTML = `<span class="modal-toolbar-meta">QUANTIZED TURING MACHINE · 8-STEP SHIFT REGISTER</span>`;
-    const btnRndSeq = document.createElement('button');
-    btnRndSeq.textContent = 'RANDOM SEQUENCER';
+    toolbar.innerHTML = `<span class="modal-toolbar-meta">POLYMETRIC STEP SEQUENCER · VARIABLE 1–8 STEPS</span>`;
+    const btnRndSeq = document.createElement('button'); btnRndSeq.textContent = 'RANDOM STEPS';
     btnRndSeq.addEventListener('click', () => {
-      engine.randomizeSequencerSettings(selectedRow);
-      renderModal();
-      renderSequencerGrid();
-      showToast(`RANDOMIZED SEQUENCER ${code}`);
+      pushUndo(); engine.randomizeRow(selectedRow, false); renderModal(); renderSequencerGrid();
     });
     toolbar.appendChild(btnRndSeq);
     modalBody.appendChild(toolbar);
@@ -2300,18 +2520,21 @@ function renderModal() {
       createSelectControl('Note Value', NOTE_DIVISIONS.map(d => ({ value: d.id, label: d.label })), row.seq.noteValue, v => { row.seq.noteValue = v; renderSequencerGrid(); }),
       createSelectControl('Play Direction', PLAY_DIRECTIONS.map(d => ({ value: d, label: d.toUpperCase() })), row.seq.direction, v => { row.seq.direction = v; }),
       createSliderControl('Step Length', 1, 8, 1, row.seq.stepLength, v => { row.seq.stepLength = Math.round(v); renderSequencerGrid(); }, v => `${Math.round(v)}`),
-      createSliderControl('Turing Drift', 0, 1, 0.01, row.seq.drift, v => { row.seq.drift = v; renderSequencerGrid(); }, v => v === 0 ? '0% (LOCKED)' : `${Math.round(v * 100)}%`),
-      createSliderControl('Gate Density', 0, 1, 0.01, row.seq.gateDensity, v => { row.seq.gateDensity = v; renderSequencerGrid(); }, v => `${Math.round(v * 100)}%`),
-      createSliderControl('Legato / Glide Prob', 0, 1, 0.01, row.seq.legatoProb, v => { row.seq.legatoProb = v; }, v => `${Math.round(v * 100)}%`),
-      createSliderControl('Base Octave', 0, 6, 1, row.seq.baseOctave, v => { row.seq.baseOctave = Math.round(v); renderSequencerGrid(); }, v => `OCT ${Math.round(v)}`),
-      createSliderControl('Octave Span', 1, 3, 1, row.seq.octaveSpan, v => { row.seq.octaveSpan = Math.round(v); renderSequencerGrid(); }, v => `${Math.round(v)} OCT`),
-      createSliderControl('Dynamic Accent', 0, 1, 0.01, row.seq.accent, v => { row.seq.accent = v; }, v => `${Math.round(v * 100)}%`)
+      createSliderControl('Swing', 0, 0.75, 0.01, row.seq.swing, v => { row.seq.swing = v; renderSequencerGrid(); }, v => `${Math.round(v * 100)}%`),
+      createSliderControl('Wonk (Jitter)', 0, 1, 0.01, row.seq.wonk, v => { row.seq.wonk = v; }, v => `${Math.round(v * 100)}%`),
+      createSliderControl('Turing Drift', 0, 1, 0.01, row.seq.drift, v => { row.seq.drift = v; renderSequencerGrid(); }, v => v === 0 ? 'LOCKED' : `${Math.round(v * 100)}%`),
+      createSliderControl('Gate Density', 0, 1, 0.01, row.seq.gateDensity, v => { row.seq.gateDensity = v; renderSequencerGrid(); }, v => `${Math.round(v * 100)}%`)
     );
+    if (def.turingRow) {
+      grid.append(
+        createSliderControl('Base Octave', 1, 6, 1, row.seq.baseOctave, v => { row.seq.baseOctave = Math.round(v); renderSequencerGrid(); }, v => `OCT ${Math.round(v)}`),
+        createSliderControl('Octave Span', 1, 3, 1, row.seq.octaveSpan, v => { row.seq.octaveSpan = Math.round(v); renderSequencerGrid(); }, v => `${Math.round(v)} OCT`)
+      );
+    }
     modalBody.appendChild(grid);
   } else if (activeModal === 'mod') {
     const list = document.createElement('div'); list.className = 'mod-list';
-    const targets = getModTargetsForRow();
-
+    const targets = getModTargetsForRow(selectedRow);
     row.modulators.forEach((mod, mIdx) => {
       const mRow = document.createElement('div'); mRow.className = 'mod-row';
       const idEl = document.createElement('span'); idEl.className = 'mod-id'; idEl.textContent = `M${mIdx + 1}`;
@@ -2322,7 +2545,7 @@ function renderModal() {
         if (t.id === mod.target) o.selected = true;
         selTgt.appendChild(o);
       });
-      selTgt.addEventListener('change', () => { mod.target = selTgt.value; });
+      selTgt.addEventListener('change', () => { mod.target = selTgt.value; renderSequencerGrid(); });
 
       const selWave = document.createElement('select');
       MOD_WAVEFORMS.forEach(w => {
@@ -2362,26 +2585,13 @@ function renderModal() {
   }
 }
 
-// MIX PAGE — 4 Channels Side-by-Side + Band Toggle
+// MIX PAGE — 5 Compact Faders Fitting One Page Width
 function renderMixPage() {
   mixChannels.innerHTML = '';
   state.rows.forEach((row, i) => {
-    const code = LANE_CODES[i];
-    const bandObj = MIX_BAND_MODES.find(b => b.id === row.mix.bandMode) || MIX_BAND_MODES[4];
+    const def = LANE_DEFS[i];
     const strip = document.createElement('div'); strip.className = 'mix-strip';
-    strip.innerHTML = `<div class="mix-strip-head"><span><strong>${code}</strong> RINGS</span><span class="duck-dot" id="duckDot-${i}" title="Sidechain Ducking"></span></div>`;
-
-    const bandBtn = document.createElement('button');
-    bandBtn.className = `band-toggle-btn${row.mix.bandMode !== 'off' ? ' active' : ''}`;
-    bandBtn.textContent = bandObj.label;
-    bandBtn.title = 'Click to cycle 4-Band EQ Separation or OFF';
-    bandBtn.addEventListener('click', () => {
-      const idx = MIX_BAND_MODES.findIndex(b => b.id === row.mix.bandMode);
-      row.mix.bandMode = MIX_BAND_MODES[(idx + 1) % MIX_BAND_MODES.length].id;
-      engine._syncMixAndFx();
-      renderMixPage();
-      renderSequencerGrid();
-    });
+    strip.innerHTML = `<div class="mix-strip-head"><span><strong>${def.code}</strong> ${def.name}</span><span class="duck-dot" id="duckDot-${i}" title="Sidechain Ducking"></span></div>`;
 
     const faderArea = document.createElement('div'); faderArea.className = 'mix-fader-area';
     faderArea.innerHTML = `
@@ -2390,7 +2600,7 @@ function renderMixPage() {
     `;
     const volSlider = faderArea.querySelector('input');
     const volLabel = document.createElement('div'); volLabel.className = 'param-label-row';
-    volLabel.innerHTML = `<span class="param-label">LEVEL</span><span class="param-val">${Math.round(row.mix.volume * 100)}%</span>`;
+    volLabel.innerHTML = `<span class="param-label">LVL</span><span class="param-val">${Math.round(row.mix.volume * 100)}%</span>`;
     volSlider.addEventListener('input', () => {
       row.mix.volume = parseFloat(volSlider.value);
       volLabel.querySelector('.param-val').textContent = `${Math.round(row.mix.volume * 100)}%`;
@@ -2399,45 +2609,37 @@ function renderMixPage() {
 
     const panCtrl = createSliderControl('PAN', -1, 1, 0.01, row.mix.pan, v => { row.mix.pan = v; engine._syncMixAndFx(); },
       v => v === 0 ? 'C' : v < 0 ? `L${Math.round(-v * 100)}` : `R${Math.round(v * 100)}`);
-    const sendCtrl = createSliderControl('FX SEND', 0, 1, 0.01, row.mix.send, v => { row.mix.send = v; engine._syncMixAndFx(); },
+    const sendCtrl = createSliderControl('SEND', 0, 1, 0.01, row.mix.send, v => { row.mix.send = v; engine._syncMixAndFx(); },
       v => `${Math.round(v * 100)}%`);
-    const duckCtrl = createSliderControl('DUCK (FROM 01)', 0, 1, 0.01, row.mix.duckDepth, v => { row.mix.duckDepth = v; },
+    const duckCtrl = createSliderControl('DUCK', 0, 1, 0.01, row.mix.duckDepth, v => { row.mix.duckDepth = v; },
       v => `${Math.round(v * 100)}%`);
 
     const ms = document.createElement('div'); ms.className = 'mix-ms';
     const bM = document.createElement('button'); bM.textContent = 'M'; if (row.mix.mute) bM.classList.add('active');
-    bM.addEventListener('click', () => { row.mix.mute = !row.mix.mute; engine._syncMixAndFx(); renderMixPage(); });
+    bM.addEventListener('click', () => { row.mix.mute = !row.mix.mute; engine._syncMixAndFx(); renderMixPage(); renderSequencerGrid(); });
     const bS = document.createElement('button'); bS.textContent = 'S'; if (row.mix.solo) bS.classList.add('active');
     bS.addEventListener('click', () => { row.mix.solo = !row.mix.solo; engine._syncMixAndFx(); renderMixPage(); });
     ms.append(bM, bS);
 
-    strip.append(bandBtn, faderArea, volLabel, panCtrl, sendCtrl, duckCtrl, ms);
+    strip.append(faderArea, volLabel, panCtrl, sendCtrl, duckCtrl, ms);
     mixChannels.appendChild(strip);
   });
 
   globalFxControls.innerHTML = '';
   const gfx = state.globalFx;
-  const g1 = document.createElement('div'); g1.className = 'fx-subgroup'; g1.innerHTML = `<div class="fx-subhead">FILTER &amp; REVERB</div>`;
+  const g1 = document.createElement('div'); g1.className = 'fx-subgroup'; g1.innerHTML = `<div class="fx-subhead">FILTER</div>`;
   g1.append(
-    createSliderControl('Global HPF', 20, 2200, 1, gfx.hpfHz, v => { gfx.hpfHz = v; engine._syncMixAndFx(); }, v => `${Math.round(v)}Hz`),
-    createSliderControl('Global LPF', 350, 18000, 10, gfx.lpfHz, v => { gfx.lpfHz = v; engine._syncMixAndFx(); }, v => `${Math.round(v)}Hz`),
-    createSliderControl('Filter Reso', 0.4, 5, 0.05, gfx.filterReso, v => { gfx.filterReso = v; engine._syncMixAndFx(); }, v => v.toFixed(1)),
-    createSliderControl('Global Reverb', 0, 0.85, 0.01, gfx.reverbMix, v => { gfx.reverbMix = v; engine._syncMixAndFx(); }, v => `${Math.round(v * 100)}%`)
+    createSliderControl('Master HPF', 20, 1800, 1, gfx.hpfHz, v => { gfx.hpfHz = v; engine._syncMixAndFx(); }, v => `${Math.round(v)}Hz`),
+    createSliderControl('Master LPF', 450, 18000, 10, gfx.lpfHz, v => { gfx.lpfHz = v; engine._syncMixAndFx(); }, v => `${Math.round(v)}Hz`),
+    createSliderControl('Filter Reso', 0.4, 5, 0.05, gfx.filterReso, v => { gfx.filterReso = v; engine._syncMixAndFx(); }, v => v.toFixed(1))
   );
-  const g2 = document.createElement('div'); g2.className = 'fx-subgroup'; g2.innerHTML = `<div class="fx-subhead">TAPE &amp; SATURATION</div>`;
+  const g2 = document.createElement('div'); g2.className = 'fx-subgroup'; g2.innerHTML = `<div class="fx-subhead">TAPE GRIT</div>`;
   g2.append(
     createSliderControl('Tape Drive', 0, 1, 0.01, gfx.tapeDrive, v => { gfx.tapeDrive = v; engine._syncMixAndFx(); }, v => `${Math.round(v * 100)}%`),
     createSliderControl('Wow / Flutter', 0, 1, 0.01, gfx.tapeFlutter, v => { gfx.tapeFlutter = v; engine._syncMixAndFx(); }, v => `${Math.round(v * 100)}%`),
     createSliderControl('Tape Tone', 0, 1, 0.01, gfx.tapeTone, v => { gfx.tapeTone = v; engine._syncMixAndFx(); }, v => `${Math.round(v * 100)}%`)
   );
-  const g3 = document.createElement('div'); g3.className = 'fx-subgroup'; g3.innerHTML = `<div class="fx-subhead">CHROMA TEXTURE</div>`;
-  g3.append(
-    createSliderControl('Movement', 0, 1, 0.01, gfx.chromaMovement, v => { gfx.chromaMovement = v; engine._syncMixAndFx(); }, v => `${Math.round(v * 100)}%`),
-    createSliderControl('Diffusion', 0, 1, 0.01, gfx.chromaDiffusion, v => { gfx.chromaDiffusion = v; engine._syncMixAndFx(); }, v => `${Math.round(v * 100)}%`),
-    createSliderControl('Broken Drift', 0, 1, 0.01, gfx.chromaBroken, v => { gfx.chromaBroken = v; engine._syncMixAndFx(); }, v => `${Math.round(v * 100)}%`),
-    createSliderControl('Tone Tilt', 0, 1, 0.01, gfx.chromaTilt, v => { gfx.chromaTilt = v; engine._syncMixAndFx(); }, v => `${Math.round((v - 0.5) * 200)}%`)
-  );
-  globalFxControls.append(g1, g2, g3);
+  globalFxControls.append(g1, g2);
 
   sendFxControls.innerHTML = '';
   const sfx = state.sendFx;
@@ -2447,11 +2649,11 @@ function renderMixPage() {
     createSliderControl('Delay Amount', 0, 1, 0.01, sfx.delayAmount, v => { sfx.delayAmount = v; engine._syncMixAndFx(); }, v => `${Math.round(v * 100)}%`),
     createSliderControl('Feedback', 0, 0.86, 0.01, sfx.delayFeedback, v => { sfx.delayFeedback = v; engine._syncMixAndFx(); }, v => `${Math.round(v * 100)}%`)
   );
-  const s2 = document.createElement('div'); s2.className = 'fx-subgroup'; s2.innerHTML = `<div class="fx-subhead">DUB COLOR &amp; TAIL</div>`;
+  const s2 = document.createElement('div'); s2.className = 'fx-subgroup'; s2.innerHTML = `<div class="fx-subhead">SPACE &amp; TONE</div>`;
   s2.append(
     createSliderControl('Dub Filter', 350, 7500, 10, sfx.delayFilterHz, v => { sfx.delayFilterHz = v; engine._syncMixAndFx(); }, v => `${Math.round(v)}Hz`),
     createSliderControl('Ping-Pong', 0, 1, 0.01, sfx.delayPingPong, v => { sfx.delayPingPong = v; engine._syncMixAndFx(); }, v => `${Math.round(v * 100)}%`),
-    createSliderControl('Send Reverb', 0, 1, 0.01, sfx.sendReverb, v => { sfx.sendReverb = v; engine._syncMixAndFx(); }, v => `${Math.round(v * 100)}%`)
+    createSliderControl('Dark Room Verb', 0, 1, 0.01, sfx.sendReverb, v => { sfx.sendReverb = v; engine._syncMixAndFx(); }, v => `${Math.round(v * 100)}%`)
   );
   sendFxControls.append(s1, s2);
 }
@@ -2460,15 +2662,15 @@ function renderMixPage() {
 btnRecord.addEventListener('click', async () => {
   if (engine.recorder.status !== 'idle') { engine.stopRecording(); return; }
   await engine.ensureAudio();
-  const mode = selRecMode.value;
-  const bars = parseInt(selRecBars.value, 10);
+  const mode = selRecMode.value, bars = parseInt(selRecBars.value, 10);
   if (!engine.isPlaying) { btnPlay.textContent = 'STOP'; btnPlay.classList.add('active'); }
 
   engine.armRecording(mode, bars, async (take) => {
-    const labelMode = take.mode === 'full' ? 'FULL MIX' : `RINGS ${parseInt(take.mode.replace('lane', ''), 10) + 1}`;
+    const idx = take.mode === 'full' ? -1 : parseInt(take.mode.replace('lane', ''), 10);
+    const labelMode = idx < 0 ? 'FULL MIX' : `${LANE_DEFS[idx].code} ${LANE_DEFS[idx].name}`;
     await songDB.save({
       id: `take_${Date.now()}`,
-      name: `TAKE ${new Date().toLocaleTimeString([], { hour12: false })} · ${labelMode}`,
+      name: `MINSEQ ${new Date().toLocaleTimeString([], { hour12: false })} · ${labelMode}`,
       createdAt: Date.now(), bpm: take.bpm, bars: take.bars,
       barLabel: take.bars > 0 ? `${take.bars} BARS` : 'FREE',
       mode: take.mode, sampleRate: take.sampleRate, durationSec: take.durationSec,
@@ -2504,10 +2706,8 @@ engine.on('rec', (ev) => {
 
 // UTILITY PAGE
 document.getElementById('btnFreshSession').addEventListener('click', () => {
-  Object.assign(state, createDefaultState());
-  inpBpm.value = state.bpm; selRoot.value = state.rootIndex; selChord.value = state.chordName;
-  engine._syncMixAndFx(); renderSequencerGrid(); renderMixPage();
-  if (activeModal) renderModal();
+  pushUndo();
+  applyStateSnapshot(createDefaultState());
   showToast('FRESH SESSION INITIALIZED');
 });
 
@@ -2517,7 +2717,7 @@ async function renderUtilityPage() {
   for (let i = 0; i < 5; i++) {
     const p = presets[i];
     const slot = document.createElement('div'); slot.className = 'preset-slot';
-    slot.innerHTML = `<div class="preset-info"><span class="preset-name">PRESET 0${i + 1}</span><span class="preset-meta">${p ? `${p.bpm} BPM · ${ROOT_NOTES[p.rootIndex]} ${p.chordName}` : 'EMPTY'}</span></div>`;
+    slot.innerHTML = `<div class="preset-info"><span class="preset-name">PRESET 0${i + 1}</span><span class="preset-meta">${p ? `${p.bpm} BPM · ${ROOT_NOTES[p.rootIndex]} ${p.scaleName}` : 'EMPTY'}</span></div>`;
     const acts = document.createElement('div'); acts.className = 'preset-actions';
 
     const bSave = document.createElement('button'); bSave.className = 'mini-btn'; bSave.textContent = 'SAVE';
@@ -2527,9 +2727,7 @@ async function renderUtilityPage() {
     });
     const bLoad = document.createElement('button'); bLoad.className = 'mini-btn'; bLoad.textContent = 'LOAD'; bLoad.disabled = !p;
     bLoad.addEventListener('click', () => {
-      Object.assign(state, JSON.parse(JSON.stringify(p)));
-      inpBpm.value = state.bpm; selRoot.value = state.rootIndex; selChord.value = state.chordName;
-      engine._syncMixAndFx(); renderSequencerGrid(); renderMixPage(); showToast(`LOADED PRESET 0${i + 1}`);
+      pushUndo(); applyStateSnapshot(p); showToast(`LOADED PRESET 0${i + 1}`);
     });
     const bClr = document.createElement('button'); bClr.className = 'mini-btn'; bClr.textContent = 'CLR'; bClr.disabled = !p;
     bClr.addEventListener('click', () => { const all = loadPresetsFromStorage(); all[i] = null; savePresetsToStorage(all); renderUtilityPage(); });
@@ -2564,23 +2762,21 @@ async function renderUtilityPage() {
     const bShare = document.createElement('button'); bShare.className = 'mini-btn'; bShare.textContent = 'SHARE';
     bShare.addEventListener('click', () => shareSong(song));
 
-    const bSave = document.createElement('button'); bSave.className = 'mini-btn'; bSave.textContent = 'SAVE';
-    bSave.addEventListener('click', async () => { await songDB.save(song); showToast('SAVED IN LIBRARY'); });
-
     const bDel = document.createElement('button'); bDel.className = 'mini-btn'; bDel.textContent = 'DEL';
     bDel.addEventListener('click', async () => { await songDB.remove(song.id); renderUtilityPage(); });
 
-    acts.append(bPrev, bWav, bMp4, bShare, bSave, bDel);
+    acts.append(bPrev, bWav, bMp4, bShare, bDel);
     top.appendChild(acts);
     card.appendChild(top);
 
-    if (song.stems && song.stems.length === 4) {
+    if (song.stems && song.stems.length > 0) {
       const stemRow = document.createElement('div'); stemRow.className = 'stem-row';
       stemRow.innerHTML = `<span class="stem-label">STEMS:</span>`;
       song.stems.forEach((_, idx) => {
-        const wB = document.createElement('button'); wB.className = 'mini-btn'; wB.textContent = `R${idx + 1} WAV`;
+        const lbl = LANE_DEFS[idx] ? LANE_DEFS[idx].code : `T${idx + 1}`;
+        const wB = document.createElement('button'); wB.className = 'mini-btn'; wB.textContent = `${lbl} WAV`;
         wB.addEventListener('click', () => downloadTakeFormat(song, idx, 'wav'));
-        const mB = document.createElement('button'); mB.className = 'mini-btn'; mB.textContent = `R${idx + 1} MP4`;
+        const mB = document.createElement('button'); mB.className = 'mini-btn'; mB.textContent = `${lbl} MP4`;
         mB.addEventListener('click', () => downloadTakeFormat(song, idx, 'mp4'));
         stemRow.append(wB, mB);
       });
@@ -2616,8 +2812,8 @@ async function downloadTakeFormat(song, stemIdx, format) {
   try {
     showToast(`ENCODING ${format.toUpperCase()}...`);
     const { blob, ext } = await buildBlobForTake(song, stemIdx, format);
-    const stemTag = stemIdx === null ? 'mix' : `stem_R${stemIdx + 1}`;
-    const filename = `rings4_${song.bpm}bpm_${stemTag}.${ext}`;
+    const stemTag = stemIdx === null ? 'mix' : `stem_${LANE_DEFS[stemIdx]?.name.toLowerCase() || stemIdx + 1}`;
+    const filename = `minseq_${song.bpm}bpm_${stemTag}.${ext}`;
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = filename;
     document.body.appendChild(a); a.click(); a.remove();
@@ -2631,7 +2827,7 @@ async function downloadTakeFormat(song, stemIdx, format) {
 async function shareSong(song) {
   try {
     const { blob, ext } = await buildBlobForTake(song, null, 'wav');
-    const file = new File([blob], `rings4_${song.bpm}bpm.${ext}`, { type: blob.type });
+    const file = new File([blob], `minseq_${song.bpm}bpm.${ext}`, { type: blob.type });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ title: song.name, text: `${song.bpm} BPM · ${song.barLabel}`, files: [file] });
       return;
@@ -2640,7 +2836,6 @@ async function shareSong(song) {
   showToast('WEB SHARE UNAVAILABLE · USE WAV / MP4');
 }
 
-// UI Helpers
 function createSliderControl(label, min, max, step, value, onChange, formatVal) {
   const box = document.createElement('div'); box.className = 'param-box';
   const top = document.createElement('div'); top.className = 'param-label-row';
@@ -2698,8 +2893,7 @@ engine.on('step', ({ rowIndex, stepIdx, noteLabel }) => {
 });
 
 engine.on('mutate', () => {
-  // Keep manual dropdowns/gates synced live when Turing Drift mutates a step
-  if (document.activeElement && document.activeElement.tagName === 'SELECT') return;
+  if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT')) return;
   renderSequencerGrid();
 });
 
