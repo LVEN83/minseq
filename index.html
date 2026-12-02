@@ -2147,10 +2147,7 @@ class MinSeqAudioEngine {
     const dAmt = clamp(sfx.delayAmount + (gm['sfx.delayAmount'] || 0), 0, 1), dFilt = clamp(sfx.delayFilterHz + (gm['sfx.delayFilterHz'] || 0), 350, 7500), revAmt = clamp(sfx.sendReverb + (gm['sfx.sendReverb'] || 0), 0, 1);
     this.delayInR.gain.setTargetAtTime(1-pp, t, 0.02); this.delaySelfL.gain.setTargetAtTime((1-pp)*fb, t, 0.02); this.delaySelfR.gain.setTargetAtTime((1-pp)*fb, t, 0.02);
     this.delayCrossLR.gain.setTargetAtTime(pp*fb, t, 0.02); this.delayCrossRL.gain.setTargetAtTime(pp*fb, t, 0.02);
-    this.delayFilterL.frequency.setTargetAtTime(dFilt, t, 0.03); this.delayFilterR.frequency.setTargetAtTime(dFilt*0.94,Paste this **immediately after** `this.delayFilterR.frequency.setTargetAtTime(dFilt*0.94,` from the previous message (no extra line breaks needed):
-
-```javascript
- t, 0.03);
+    this.delayFilterL.frequency.setTargetAtTime(dFilt, t, 0.03); this.delayFilterR.frequency.setTargetAtTime(dFilt*0.94, t, 0.03);
     this.delayReturn.gain.setTargetAtTime(dAmt*0.85, t, 0.02); this.sendReverbGain.gain.setTargetAtTime(revAmt*0.65, t, 0.02);
 
     const gfx = this.state.globalFx, reso = clamp(gfx.filterReso + (gm['gfx.filterReso'] || 0), 0.4, 4.5);
