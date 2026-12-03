@@ -1538,9 +1538,6 @@ engine.on('rec', ev => {
   if (ev.status === 'armed') { btnRecord.textContent = 'ARMED'; btnRecord.classList.add('armed'); btnRecord.classList.remove('recording'); recStatusText.textContent = 'WAIT BAR 1'; }
   else if (ev.status === 'recording') {
     btnRecord.textContent = 'STOP REC'; btnRecord.classList.remove('armed'); btnRecord.classList.add('recording'); recStatusText.textContent = ev.bars > 0 ? `REC ${ev.bars} BARS` : 'REC MP4';
-    clearInterval(recTimerInterval);
-    recTimerInterval = setInterval(() => { if (engine.ctx && engine.recorder.status === 'recording') { const el = Math.max(0, engine.ctx.currentTime - engine.recorder.startCtxTime); recTimer.textContent = `${String(Math.floor(el/60)).padStart(2,'0')}:${(el%60).toFixed(1).padStart(4,'0')}`; } }, 60);
-  } else { if (ev.status === 'error') showToast(ev.message || 'REC ERROR'); 
 clearInterval(recTimerInterval);
     recTimerInterval = setInterval(() => { if (engine.ctx && engine.recorder.status === 'recording') { const el = Math.max(0, engine.ctx.currentTime - engine.recorder.startCtxTime); recTimer.textContent = `${String(Math.floor(el/60)).padStart(2,'0')}:${(el%60).toFixed(1).padStart(4,'0')}`; } }, 60);
   } else { if (ev.status === 'error') showToast(ev.message || 'REC ERROR'); clearInterval(recTimerInterval); btnRecord.textContent = 'REC MP4'; btnRecord.classList.remove('armed', 'recording'); recStatusText.textContent = 'IDLE'; recTimer.textContent = '00:00.0'; }
