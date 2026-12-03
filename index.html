@@ -2507,7 +2507,8 @@ class MinSeqAudioEngine {
     } else if (patch.type === 'drift') {
       const spd = 0.2 + (patch.driftSpeed ?? 0.35) * 2.5;
       st.driftP[0] += dtSec * spd * 0.71; st.driftP[1] += dtSec * spd * 1.37; st.driftP[2] += dtSec * spd * 2.19;
-      val = (Math.sin(st.driftP[0]) * 0.5 + Math.sin(st.driftP[1]) * 0.32 + Math.sin(st.driftP[2]) * 0.18);
+      val = (Math.sin(st.driftP[0]) * 0.5 + Math.sin(st.driftP[1]) * 0.32 +
+Math.sin(st.driftP[2]) * 0.18);
     } else if (patch.type === 'chaos') {
       const stepPeriod = Math.max(1, Math.round((1.05 - (patch.chaosRate ?? 0.4)) * 12));
       if (subTick % stepPeriod === 0 && subTick !== st.lastSubTick) {
