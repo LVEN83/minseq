@@ -2435,7 +2435,7 @@ class MinSeqAudioEngine {
     return { patched: false, hz: null };
   }
 
-  _evalModJack(rowIdx, jackId, subTick, moduleTrigFired, moduleGateHigh) {
+_evalModJack(rowIdx, jackId, subTick, moduleTrigFired, moduleGateHigh) {
     const patch = this.state.rows[rowIdx].cv[jackId];
     if (!patch) { this.cvLiveOut[`${rowIdx}.${jackId}`] = 0; return null; }
     const key = `${rowIdx}.${jackId}`, st = this._getCvState(key);
@@ -2507,8 +2507,7 @@ class MinSeqAudioEngine {
     } else if (patch.type === 'drift') {
       const spd = 0.2 + (patch.driftSpeed ?? 0.35) * 2.5;
       st.driftP[0] += dtSec * spd * 0.71; st.driftP[1] += dtSec * spd * 1.37; st.driftP[2] += dtSec * spd * 2.19;
-      val = (Math.sin(st.driftP[0]) * 0.5 + Math.sin(st.driftP[1]) * 0.32 +
-Math.sin(st.driftP[2]) * 0.18);
+      val = (Math.sin(st.driftP[0]) * 0.5 + Math.sin(st.driftP[1]) * 0.32 + Math.sin(st.driftP[2]) * 0.18);
     } else if (patch.type === 'chaos') {
       const stepPeriod = Math.max(1, Math.round((1.05 - (patch.chaosRate ?? 0.4)) * 12));
       if (subTick % stepPeriod === 0 && subTick !== st.lastSubTick) {
@@ -2871,7 +2870,6 @@ Math.sin(st.driftP[2]) * 0.18);
           if (trigCv.patched) level = et === 'ram' ? [0.42, 0.72, 1.0][row.engine.levelIdx ?? 2] : 0.88;
         }
 
-        // Decoupled sync: only send CV parameter updates when patched & changed!
         if (hasModCv && (subTick % 3 === 0) && !shouldFire) {
           this.syncEngineParams(r, false);
         }
@@ -3864,7 +3862,6 @@ function drawCvScopeCanvas(canvas, rowIdx, jackId, patch) {
     return;
   }
 
-  // Deterministic preview curve when transport is stopped so user can learn CV shapes
   const N = 96;
   const depth = patch.depth ?? 0.75;
   for (let i = 0; i < N; i++) {
@@ -4000,7 +3997,6 @@ function renderCvPatchModal() {
   tb.append(infoSpan, actGrp);
   modalBody.appendChild(tb);
 
-  // Small CV Oscilloscope
   const scopeWrap = document.createElement('div'); scopeWrap.className = 'cv-scope-wrap';
   scopeWrap.innerHTML = `
     <div class="cv-scope-head">
@@ -4584,7 +4580,6 @@ function uiAnimFrame() {
     }
   }
 
-  // Live CV Oscilloscope update (~30fps only while CV modal open & playing)
   if (activeModal === 'cv' && engine.isPlaying && nowPerf - lastScopeDrawMs > 32) {
     lastScopeDrawMs = nowPerf;
     const cvCanvas = document.getElementById('cvScopeCanvas');
