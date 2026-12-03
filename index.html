@@ -1574,8 +1574,7 @@ function renderModuleRack() {
 const sl = createSliderControl, se = createSelectControl;
 
 function renderRamFaceplate(panel, row, e) {
-  const sg = document.createElement('div'); sg.className = 'panel-sliders-grid';
-  const pFmt = v => e.lockMode ? (v < 0.33 ? '-1 OCT' : v > 0.66 ? '+1 OCT' : 'LOCKED 0') : midiToNoteName(Math.round((e.pitchRange5 ? 12 : 24) + v * (e.pitchRange5 ? 5 : 2) * 12));
+  const sg = document.createElement('div'); sg.className = 'panel-sliders-grid'; const pct = v => `${Math.round(v*100)}%`;  const pFmt = v => e.lockMode ? (v < 0.33 ? '-1 OCT' : v > 0.66 ? '+1 OCT' : 'LOCKED 0') : midiToNoteName(Math.round((e.pitchRange5 ? 12 : 24) + v * (e.pitchRange5 ? 5 : 2) * 12));
   sg.append(sl('DRIVE',0,1,0.01,e.drive,v=>{e.drive=v;engine.syncEngineParams(0,true);},v=>`${Math.round(v*100)}%`), sl('DECAY',0,1,0.01,e.decay,v=>{e.decay=v;engine.syncEngineParams(0,true);},v=>`${Math.round(45+Math.pow(v,1.45)*1450)}ms`), sl('DEPTH',0,1,0.01,e.depth,v=>{e.depth=v;engine.syncEngineParams(0,true);},v=>`${Math.round(7+Math.pow(v,1.35)*95)}ms`), sl('CLICK',0,1,0.01,e.click,v=>{e.click=v;engine.syncEngineParams(0,true);},v=>`${Math.round(v*100)}%`), sl(e.lockMode?'PITCH (OCT)':'PITCH',0,1,0.01,e.pitch,v=>{e.pitch=v;engine.syncEngineParams(0,true);},pFmt));
   panel.appendChild(sg);
   const bg = document.createElement('div'); bg.className = 'panel-buttons-grid';
@@ -1708,8 +1707,7 @@ function renderModal() {
     row.steps.forEach((s, i) => { const pb = document.createElement('button'); pb.className = `step-pill${i===editingStepIdx?' active':''}`; pb.textContent = `${i+1}`; if (!s.active && i !== editingStepIdx) pb.style.opacity = '0.45'; pb.addEventListener('click', () => { editingStepIdx = i; renderModal(); }); pills.appendChild(pb); });
     modalBody.appendChild(pills);
     const nSec = document.createElement('div'); nSec.className = 'step-editor-section'; nSec.innerHTML = `<span class="step-editor-label">NOTE (${ROOT_NOTES[state.rootIndex]} ${state.scaleName} · OCT ${row.seq.baseOctave})</span>`;
-    const ng = document.createElement('div'); ng.className = 'note-picker-grid', aIdx = ((step.noteIdx % pal.length) + pal.length) % pal.length;
-    pal.forEach((it, ni) => { const nb = document.createElement('button'); nb.className = `note-pick-btn${ni===aIdx?' active':''}`; nb.textContent = it.note; nb.addEventListener('click', () => { step.noteIdx = ni; step.active = true; renderSequencerGrid(); renderModal(); }); ng.appendChild(nb); });
+    const ng = document.createElement('div'); ng.className = 'note-picker-grid'; const aIdx = ((step.noteIdx % pal.length) + pal.length) % pal.length;    pal.forEach((it, ni) => { const nb = document.createElement('button'); nb.className = `note-pick-btn${ni===aIdx?' active':''}`; nb.textContent = it.note; nb.addEventListener('click', () => { step.noteIdx = ni; step.active = true; renderSequencerGrid(); renderModal(); }); ng.appendChild(nb); });
     nSec.appendChild(ng); modalBody.appendChild(nSec);
     const rSec = document.createElement('div'); rSec.className = 'step-editor-section'; rSec.innerHTML = `<span class="step-editor-label">RATCHET</span>`;
     const rr = document.createElement('div'); rr.className = 'ratchet-row';
@@ -1733,8 +1731,7 @@ function renderModal() {
 
   if (activeModal === 'seq') {
     const row = state.rows[selectedRow]; modalBody.appendChild(buildSoloMuteToolbar(row.mix));
-    const g = document.createElement('div'); g.className = 'param-grid', pct = v => `${Math.round(v*100)}%`;
-    g.append(se('Division',NOTE_DIVISIONS.map(d=>({value:d.id,label:d.label})),row.seq.noteValue,v=>{row.seq.noteValue=v;}), se('Direction',PLAY_DIRECTIONS.map(d=>({value:d,label:d.toUpperCase()})),row.seq.direction,v=>{row.seq.direction=v;}), sl('Length',1,16,1,row.seq.stepLength,v=>{row.seq.stepLength=Math.round(v);renderSequencerGrid();},v=>`${Math.round(v)}`), sl('Octave',1,5,1,row.seq.baseOctave,v=>{row.seq.baseOctave=Math.round(v);renderSequencerGrid();},v=>`OCT ${Math.round(v)}`), sl('Density',0,1,0.01,row.seq.density??1,v=>{row.seq.density=v;},pct), sl('Drift',0,1,0.01,row.seq.drift??0,v=>{row.seq.drift=v;},pct), sl('Swing',0,0.65,0.01,row.seq.swing,v=>{row.seq.swing=v;},pct), sl('Wonk',0,1,0.01,row.seq.wonk,v=>{row.seq.wonk=v;},pct));
+    const g = document.createElement('div'); g.className = 'param-grid'; const pct = v => `${Math.round(v*100)}%`;    g.append(se('Division',NOTE_DIVISIONS.map(d=>({value:d.id,label:d.label})),row.seq.noteValue,v=>{row.seq.noteValue=v;}), se('Direction',PLAY_DIRECTIONS.map(d=>({value:d,label:d.toUpperCase()})),row.seq.direction,v=>{row.seq.direction=v;}), sl('Length',1,16,1,row.seq.stepLength,v=>{row.seq.stepLength=Math.round(v);renderSequencerGrid();},v=>`${Math.round(v)}`), sl('Octave',1,5,1,row.seq.baseOctave,v=>{row.seq.baseOctave=Math.round(v);renderSequencerGrid();},v=>`OCT ${Math.round(v)}`), sl('Density',0,1,0.01,row.seq.density??1,v=>{row.seq.density=v;},pct), sl('Drift',0,1,0.01,row.seq.drift??0,v=>{row.seq.drift=v;},pct), sl('Swing',0,0.65,0.01,row.seq.swing,v=>{row.seq.swing=v;},pct), sl('Wonk',0,1,0.01,row.seq.wonk,v=>{row.seq.wonk=v;},pct));
     modalBody.appendChild(g); return;
   }
 
@@ -1884,8 +1881,7 @@ function renderCvPatchModal() {
   modalBody.append(tl, tg);
   if (!patch) return;
 
-  const pg = document.createElement('div'); pg.className = 'param-grid', dO = CV_CLOCK_DIVISIONS.map(d => ({ value:d.id, label:d.label }));
-  const logS = [...dO.map(d => ({ value:d.value, label:`CLK ${d.label}` })), ...LANE_DEFS.map((l, i) => ({ value:`trk${i}`, label:`SEQ ${l.code} ${l.name}` }))];
+  const pg = document.createElement('div'); pg.className = 'param-grid'; const dO = CV_CLOCK_DIVISIONS.map(d => ({ value:d.id, label:d.label }));  const logS = [...dO.map(d => ({ value:d.value, label:`CLK ${d.label}` })), ...LANE_DEFS.map((l, i) => ({ value:`trk${i}`, label:`SEQ ${l.code} ${l.name}` }))];
   const trigS = [{ value:'module', label:'MODULE TRIG' }, ...dO], redr = () => { if (!engine.isPlaying) drawCvScopeCanvas(byId('cvScopeCanvas'), rowIdx, jackId, patch); }, pct = v => `${Math.round(v*100)}%`;
 
   if (patch.type === 'clk_div') pg.append(se('Division',dO,patch.div,v=>{patch.div=v;redr();}), sl('Phase (1/16)',0,15,1,patch.phase||0,v=>{patch.phase=Math.round(v);redr();},v=>`+${Math.round(v)}`), sl('Probability',0,1,0.01,patch.prob??1,v=>{patch.prob=v;},pct));
@@ -1896,8 +1892,7 @@ function renderCvPatchModal() {
     const tb2 = document.createElement('div'); tb2.style.display = 'flex'; tb2.style.justifyContent = 'space-between'; tb2.style.marginBottom = '8px'; tb2.innerHTML = '<span class="step-editor-label" style="margin:0;">QUANTIZED V/OCT STEPS</span>';
     const bRn = document.createElement('button'); bRn.className = 'mini-btn'; bRn.textContent = 'RND NOTES'; bRn.addEventListener('click', () => { for (let i = 0; i < 16; i++) patch.quantNotes[i] = Math.floor(Math.random()*pal.length*(patch.octSpan||2)); renderCvPatchModal(); });
     tb2.appendChild(bRn); sb.appendChild(tb2);
-    const mn = document.createElement('div'); mn.className = 'cv-steps-mini', len = clamp(Math.round(patch.quantLen||8),1,16);
-    for (let i = 0; i < len; i++) { const deg = patch.quantNotes[i]??0, c = document.createElement('div'); c.className = 'cv-step-cell'; c.textContent = pal[((deg%pal.length)+pal.length)%pal.length].note; c.addEventListener('click', () => { patch.quantNotes[i] = (deg+1)%(pal.length*(patch.octSpan||2)); renderCvPatchModal(); }); mn.appendChild(c); }
+    const mn = document.createElement('div'); mn.className = 'cv-steps-mini'; const len = clamp(Math.round(patch.quantLen||8),1,16);    for (let i = 0; i < len; i++) { const deg = patch.quantNotes[i]??0, c = document.createElement('div'); c.className = 'cv-step-cell'; c.textContent = pal[((deg%pal.length)+pal.length)%pal.length].note; c.addEventListener('click', () => { patch.quantNotes[i] = (deg+1)%(pal.length*(patch.octSpan||2)); renderCvPatchModal(); }); mn.appendChild(c); }
     sb.appendChild(mn); modalBody.appendChild(sb);
     pg.append(se('Clock',dO,patch.div,v=>{patch.div=v;}), sl('Length',1,16,1,patch.quantLen||8,v=>{patch.quantLen=Math.round(v);renderCvPatchModal();},v=>`${Math.round(v)}`), sl('Octave Span',1,3,1,patch.octSpan||2,v=>{patch.octSpan=Math.round(v);},v=>`${Math.round(v)} OCT`));
   } else if (['turing_p','slew_p','turing_cv'].includes(patch.type)) {
@@ -2080,8 +2075,7 @@ async function renderUtilityPage() {
     const card = document.createElement('div'); card.className = 'song-card';
     const top = document.createElement('div'); top.className = 'song-top';
     top.innerHTML = `<div><div class="song-title">${s.name}</div><div class="song-meta">${s.bpm} BPM · ${s.barLabel} · ${s.durationSec.toFixed(1)}s${s.blob?` · ${(s.blob.size/(1024*1024)).toFixed(2)}MB`:''}</div></div>`;
-    const acts = document.createElement('div'); acts.className = 'song-actions';
-    const mkS = (t, fn) => { const b = document.createElement('button'); b.className = 'mini-btn'; b.textContent = t; b.addEventListener('click', fn); return b; };
+    const acts = document.createElement('div'); acts.className = 'seq-row-actions'; const cvCnt = Object.keys(row.cv).length;    const mkS = (t, fn) => { const b = document.createElement('button'); b.className = 'mini-btn'; b.textContent = t; b.addEventListener('click', fn); return b; };
     acts.append(mkS((s.ext||'mp4').toUpperCase(), () => downloadTakeVideo(s)), mkS('SHARE', () => shareTakeVideo(s)), mkS('DEL', async () => { await songDB.remove(s.id); renderUtilityPage(); }));
     top.appendChild(acts); card.appendChild(top);
     if (s.blob) { const url = URL.createObjectURL(s.blob); activeSongUrls.push(url); const v = document.createElement('video'); v.className = 'song-video-preview'; v.controls = true; v.playsInline = true; v.src = url; card.appendChild(v); }
@@ -2147,11 +2141,15 @@ function uiAnimFrame() {
   requestAnimationFrame(uiAnimFrame);
 }
 
-renderSeqOrModuleView();
-renderMixPage();
-renderUtilityPage();
-engine.drawOscilloscope(recOscCanvas);
-requestAnimationFrame(uiAnimFrame);
+try {
+  renderSeqOrModuleView();
+  renderMixPage();
+  renderUtilityPage();
+  engine.drawOscilloscope(recOscCanvas);
+  requestAnimationFrame(uiAnimFrame);
+} catch (err) {
+  seqContainer.innerHTML = `<div style="border:2px solid #000;padding:12px;font-weight:700;">BOOT ERR: ${err && err.message ? err.message : err}</div>`;
+}
 })();
 </script>
 </body>
