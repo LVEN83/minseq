@@ -33,6 +33,7 @@
   .nav-tabs button:last-child{border-right:1px solid var(--ink);}
   .page{display:none;}.page.active{display:block;}
 
+  /* 5x2 MACHINE MATRIX */
   .mach-matrix{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--ink);border-left:1px solid var(--ink);margin-bottom:8px;}
   .mach-btn{border:none;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:7px 2px;font-size:9.5px;font-weight:700;letter-spacing:0.02em;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;}
   .mach-btn.is-muted{opacity:0.45;}
@@ -46,7 +47,7 @@
   .grid-shell{border:1px solid var(--ink);padding:8px 8px 9px;margin-bottom:8px;background:var(--bg);}
   .track-action-bar{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:8px;flex-wrap:wrap;}
   .track-action-group{display:flex;align-items:center;gap:4px;}
-  .mini-btn{padding:5px 7px;font-size:9.5px;font-weight:700;}
+  .mini-btn{padding:5px 7px;font-size:9.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;}
   .trig-hit-btn{background:var(--ink);color:var(--bg);font-weight:700;padding:5px 10px;font-size:9.5px;letter-spacing:0.08em;}
 
   .step-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;width:100%;}
@@ -80,6 +81,12 @@
   .panel-toolbar-btns{display:flex;gap:4px;flex-wrap:wrap;align-items:center;}
   .sub-section-head{font-size:9px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line-soft);padding-bottom:3px;display:flex;justify-content:space-between;align-items:center;}
 
+  /* HIGHLIGHTED STEP SENDS BOX (TOP OF PER STEP) */
+  .step-sends-box{border:1.5px solid var(--ink);background:var(--bg);padding:8px 9px;display:flex;flex-direction:column;gap:8px;}
+  .step-sends-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line-soft);padding-bottom:4px;font-size:9.5px;font-weight:800;}
+  .step-sends-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+  @media(max-width:480px){.step-sends-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
   .param-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:9px 12px;}
   .adsr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;background:var(--bg);border:1px solid var(--line-soft);padding:8px;}
   .param-box{display:flex;flex-direction:column;gap:2px;padding:3px 4px;border:1px solid transparent;position:relative;}
@@ -107,10 +114,12 @@
   .pla-led-cell{border:1px solid var(--line-soft);padding:6px 2px;text-align:center;font-size:8px;font-weight:700;cursor:pointer;background:var(--bg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .pla-led-cell.active{background:var(--ink);color:var(--bg);border-color:var(--ink);}
 
+  /* SAMPLER WAVEFORM & SLICES */
   .smp-wave-wrap{display:flex;flex-direction:column;gap:6px;background:var(--bg);border:1px solid var(--ink);padding:7px;}
   .smp-canvas{width:100%;height:84px;background:#fff;display:block;cursor:crosshair;touch-action:none;}
   .smp-wave-tools{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;}
 
+  /* STEP EDITOR SUBSECTIONS */
   .step-editor-section{display:flex;flex-direction:column;gap:4px;}
   .step-editor-label{font-size:9px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);}
   .note-picker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:4px;}
@@ -120,6 +129,7 @@
   .ratchet-row{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;}
   .ratchet-btn{padding:7px 2px;font-size:9.5px;font-weight:700;text-align:center;}
 
+  /* MIX & JAM MODE */
   .mix-mode-bar{display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px;}
   .mix-mode-bar button{padding:8px 0;font-size:10.5px;font-weight:700;letter-spacing:0.08em;border-right:none;}
   .mix-mode-bar button:last-child{border-right:1px solid var(--ink);}
@@ -137,6 +147,7 @@
   .duck-dot.ducking{background:var(--ink);}
   .mix-ms{display:grid;grid-template-columns:1fr 1fr;gap:4px;}
   .mix-ms button{padding:6px 0;font-size:9px;font-weight:700;}
+  .mix-upload-label{display:block;text-align:center;font-size:8.5px;font-weight:700;border:1px dashed var(--line-soft);padding:4px 2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 
   .jam-layout{display:flex;flex-direction:column;gap:10px;}
   .osc-canvas{width:100%;height:60px;border:1px solid var(--line-soft);background:var(--bg);display:block;margin-bottom:6px;}
@@ -172,6 +183,7 @@
   .rec-btn.recording{background:var(--ink);color:var(--bg);}
   .rec-status{font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;font-variant-numeric:tabular-nums;}
 
+  /* UTIL PAGE */
   .util-grid{display:grid;grid-template-columns:330px 1fr;gap:12px;}
   .ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
   .ctrl-row label{font-size:9.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;min-width:48px;}
@@ -233,7 +245,8 @@
       <section class="jam-faders-matrix" id="jamFadersRow"></section>
       <section class="mute-matrix-box" id="muteMatrixBox"></section>
     </div>
-    <input id="sampleFileInput" type="file" accept="audio/*,video/*,.wav,.mp3,.m4a,.mp4,.mov,.ogg" style="display:none;" />
+    <!-- Off-screen file input with zero opacity to prevent iOS Safari user-gesture block -->
+    <input id="sampleFileInput" type="file" accept="audio/*,video/*,.wav,.mp3,.m4a,.mp4,.mov,.ogg,.aac" style="position:fixed;top:-1000px;left:-1000px;opacity:0.001;pointer-events:none;" />
   </main>
 
   <main id="page-util" class="page">
@@ -524,7 +537,7 @@ function createDefaultTrackState(i) {
   const steps = Array.from({length:16}, (_, k) => ({
     active: !!pats[k], noteIdx: 0, level: 1, ratchet: 1, gateShape: 'norm', cond: 'EVERY', condMode: 'THROW', sends: createDefaultAuxSends(), locks: {}
   }));
-  let eng = { atk:0, dec:0.38, sus:0, rel:0.22, ...createDefaultMoog() };
+  let eng = { type: d.type, atk:0, dec:0.38, sus:0, rel:0.22, ...createDefaultMoog() };
   if(d.type==='ram') Object.assign(eng, { pitch:0.42, click:0.44, depth:0.40, drive:0.20, driveType:'fold', hpfOn:true, pitchRange5:false, levelIdx:2 });
   else if(d.type==='plo') Object.assign(eng, { pitch:0.48, tone:0.52, pos:0.26, inharm:0, malletMix:0.85, sat:0.12, crush:0, resonatorType:i===1?3:5, pEnvAmt:0.25, pEnvDec:0.10, lowCut:0.06 });
   else if(d.type==='bas') Object.assign(eng, { algo:i===3?'skin':'metal', octRange:'bass', pitch:0.50, attack:0.50, morph:0.16, fold:0.24, harm:0.36, spread:0.14 });
@@ -532,7 +545,7 @@ function createDefaultTrackState(i) {
   else if(d.type==='smp') Object.assign(eng, { sliceMode:'gate', pitchSt:0, reverse:false, fineStart:0, buffer:null, fileName:'', slices:[0,0.0625,0.125,0.1875,0.25,0.3125,0.375,0.4375,0.5,0.5625,0.625,0.6875,0.75,0.8125,0.875,0.9375,1.0], selSliceIdx:0 });
 
   return {
-    index: i, seq: { noteValue:'1/16', stepLength:16, direction:'forward', swing:0, wonk:0, density:1, drift:0, baseOctave:[1,3,3,2,2,3,3,3,3,3][i] },
+    index: i, type: d.type, seq: { noteValue:'1/16', stepLength:16, direction:'forward', swing:0, wonk:0, density:1, drift:0, baseOctave:[1,3,3,2,2,3,3,3,3,3][i] },
     steps, engine: eng, protectedParams: {},
     mix: { volume: i===0?0.80:0.72, pan:0, mute:i!==0, solo:false, duckDepth:i===0?0:0.30, sends: createDefaultAuxSends() }
   };
@@ -560,19 +573,19 @@ const createDefaultState = () => ({
   muteScenes: createDefaultMuteScenes()
 });
 
-const PRESET_KEY = 'minseq_presets_v11';
+const PRESET_KEY = 'minseq_presets_v12';
 const loadPresetsFromStorage = () => { try { const a = JSON.parse(localStorage.getItem(PRESET_KEY) || 'null'); if (Array.isArray(a) && a.length === 5) return a; } catch {} return [null,null,null,null,null]; };
 const savePresetsToStorage = p => localStorage.setItem(PRESET_KEY, JSON.stringify(p));
 
 class SongLibraryDB {
   constructor() { this.db = null; }
-  async init() { if (this.db) return this.db; return new Promise((res, rej) => { const r = indexedDB.open('minseq_songs_db_v3', 1); r.onupgradeneeded = e => { const db = e.target.result; if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath:'id' }); }; r.onsuccess = e => { this.db = e.target.result; res(this.db); }; r.onerror = e => rej(e.target.error); }); }
+  async init() { if (this.db) return this.db; return new Promise((res, rej) => { const r = indexedDB.open('minseq_songs_db_v4', 1); r.onupgradeneeded = e => { const db = e.target.result; if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath:'id' }); }; r.onsuccess = e => { this.db = e.target.result; res(this.db); }; r.onerror = e => rej(e.target.error); }); }
   async getAll() { const db = await this.init(); return new Promise((res, rej) => { const r = db.transaction('songs','readonly').objectStore('songs').getAll(); r.onsuccess = () => res((r.result||[]).sort((a,b)=>b.createdAt-a.createdAt)); r.onerror = () => rej(r.error); }); }
   async save(rec) { const db = await this.init(); return new Promise((res, rej) => { const tx = db.transaction('songs','readwrite'); tx.objectStore('songs').put(rec); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
   async remove(id) { const db = await this.init(); return new Promise((res, rej) => { const tx = db.transaction('songs','readwrite'); tx.objectStore('songs').delete(id); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
 }
 
-/* 4. ROBUST AUDIO ENGINE */
+/* 4. ROBUST AUDIO ENGINE (HARD-ZEROED POST-FADER SENDS) */
 class MinSeqAudioEngine {
   constructor(state) {
     this.state = state; this.ctx = null; this.isPlaying = false; this.sessionId = 0; this.lookaheadMs = 24; this.scheduleAheadSec = 0.12; this.timerId = null;
@@ -615,7 +628,7 @@ class MinSeqAudioEngine {
     // Build 4 Aux Stereo FX Returns
     ['delA','delB','revA','revB'].forEach(id => {
       const input = ctx.createGain(), returnGain = ctx.createGain(), node = new AudioWorkletNode(ctx, 'minseq-auxfx-processor', { numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[2], processorOptions:{ fxKind:id } });
-      returnGain.gain.value = 0.8;
+      returnGain.gain.value = 0.75;
       input.connect(node); node.connect(returnGain); returnGain.connect(this.sumBus);
       this.auxStrips[id] = { input, node, returnGain };
     });
@@ -729,7 +742,7 @@ class MinSeqAudioEngine {
 
   _scheduleFxThrows(trIdx, step, when, stepDur) {
     const s = this.strips[trIdx]; if (!s) return;
-    const sends = { ...step.sends };
+    const sends = step.sends || {};
     const isMuted = !this.isChannelAudible(trIdx);
 
     ['delA','delB','revA','revB'].forEach(k => {
@@ -756,7 +769,7 @@ class MinSeqAudioEngine {
   async manualTrigger(r, stepIdx = null) {
     await this.ensureAudio(); const when = this.ctx.currentTime + 0.012, row = this.state.tracks[r], pal = getSingleOctavePalette(this.getEffectiveRootIndex(), this.state.scaleName, row.seq.baseOctave);
     const st = stepIdx !== null ? row.steps[stepIdx] : null;
-    if (row.engine.type === 'smp') { this._playSampleSlice(r, st || { noteIdx:0, locks:{} }, when, 0.2); }
+    if (row.type === 'smp') { this._playSampleSlice(r, st || { noteIdx:0, locks:{} }, when, 0.2); }
     else {
       const freq = st ? getStepTarget(row, st, this.getEffectiveRootIndex(), this.state.scaleName).hz : (this.lastNoteHz[r] || pal[0].hz);
       const locks = (st && st.locks && Object.keys(st.locks).length) ? { ...st.locks } : null;
@@ -804,7 +817,7 @@ class MinSeqAudioEngine {
 
         if (fire) {
           const ratch = clamp(Math.round(step.ratchet||1),1,16), sD = stepDur / ratch;
-          if (row.engine.type === 'smp') {
+          if (row.type === 'smp') {
             this._playSampleSlice(r, step, when, sD);
           } else if (this.voiceNodes[r]) {
             const dr = clamp(row.seq.drift??0,0,1);
@@ -865,10 +878,9 @@ class MinSeqAudioEngine {
   armRecording(bars, canvas, onComplete) { this.recorder.bars = bars; this.recorder.canvas = canvas; this.recorder.onComplete = onComplete; this.recorder.status = 'armed'; this.recorder.endSubTick = Infinity; this.emit('rec', { status:'armed', bars }); if (!this.isPlaying) this.start(); }
   stopRecording() { const rec = this.recorder; if (rec.status === 'idle') return; if (rec.status === 'armed') { rec.status = 'idle'; this.emit('rec', { status:'idle' }); return; } if (rec.mediaRecorder && rec.mediaRecorder.state !== 'inactive') { rec.status = 'finalizing'; rec.mediaRecorder.stop(); } else { clearInterval(rec.drawInterval); rec.status = 'idle'; this.emit('rec', { status:'idle' }); } }
 }
-
-/* 5. UI CONTROLLER */
+/* 5. UI CONTROLLER (SINGLE MACHINE VIEW + SAMPLE SLICER + FX RACK) */
 const state = createDefaultState(), engine = new MinSeqAudioEngine(state), songDB = new SongLibraryDB();
-let selectedTrack = 0, seqMode = 'seq';
+let selectedTrack = 0, seqMode = 'seq'; // 'seq' | 'sound' | 'step'
 let editingStepIdx = 0, protectMode = false, copiedStep = null;
 let activePlayhead = new Array(10).fill(-1), mixViewMode = 'full', jamSceneSetMode = false, recTimerInterval = null, activeSongUrls = [];
 let pendingSampleTargetIdx = 7, isMicRecording = false, micMediaRecorder = null, micChunks = [];
@@ -883,8 +895,9 @@ const presetList = byId('presetList'), songList = byId('songList'), songCountLab
 
 function showToast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(showToast._t); showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200); }
 
+/* RANDOMIZATION & PROTECT HELPERS */
 function randomizeEngineOrStep(r, targetObj, isStepLock) {
-  const row = state.tracks[r], type = TRACK_DEFS[r].type, prot = row.protectedParams || {};
+  const row = state.tracks[r], type = row.type, prot = row.protectedParams || {};
   const setP = (k, v) => { if (!prot[k]) targetObj[k] = v; };
   if (!isStepLock) {
     setP('atk', Math.random()<0.75?0:Math.random()*0.2); setP('dec', 0.15+Math.random()*0.65);
@@ -923,6 +936,7 @@ function resetTrackSound(r) {
   engine.syncEngineParams(r); engine.manualTrigger(r);
 }
 
+/* TOPBAR CONTROLS */
 ROOT_NOTES.forEach((n, i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; if (i === state.rootIndex) o.selected = true; selRoot.appendChild(o); });
 Object.keys(SCALE_TYPES).forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; if (n === state.scaleName) o.selected = true; selChord.appendChild(o); });
 inpBpm.value = state.bpm;
@@ -988,7 +1002,7 @@ function renderSeqGrid() {
   });
   const bRn = document.createElement('button'); bRn.className = 'mini-btn'; bRn.textContent = 'RND N'; bRn.title = 'Randomize Notes / Slices';
   bRn.addEventListener('click', () => {
-    if (row.engine.type === 'smp') {
+    if (row.type === 'smp') {
       const cnt = Math.max(1, (row.engine.slices || [0,1]).length - 1);
       row.steps.forEach(s => { s.noteIdx = Math.floor(Math.random() * cnt); });
     } else {
@@ -1123,7 +1137,7 @@ function autoDetectTransients(e) {
 }
 
 function appendEngineControls(container, row, targetObj, isStepMode) {
-  const type = TRACK_DEFS[row.index].type, prot = row.protectedParams || {};
+  const type = row.type, prot = row.protectedParams || {};
   const eff = k => (isStepMode && targetObj.locks && targetObj.locks[k] !== undefined) ? targetObj.locks[k] : row.engine[k];
 
   // 1. UNIFIED ADSR ENVELOPE
@@ -1204,8 +1218,14 @@ function appendEngineControls(container, row, targetObj, isStepMode) {
       const sw = document.createElement('div'); sw.className = 'smp-wave-wrap';
       sw.innerHTML = `<canvas id="smpWaveCanvas" class="smp-canvas" width="600" height="90"></canvas>`;
       const tools = document.createElement('div'); tools.className = 'smp-wave-tools';
-      const bImp = document.createElement('button'); bImp.className = 'mini-btn'; bImp.textContent = 'IMPORT FILE';
-      bImp.addEventListener('click', () => { pendingSampleTargetIdx = row.index; sampleFileInput.click(); });
+      
+      // Native label button so iOS Safari's user gesture security NEVER blocks file dialog
+      const bImp = document.createElement('label');
+      bImp.htmlFor = 'sampleFileInput';
+      bImp.className = 'mini-btn';
+      bImp.textContent = 'IMPORT FILE';
+      bImp.addEventListener('pointerdown', () => { pendingSampleTargetIdx = row.index; });
+
       const bRec = document.createElement('button'); bRec.className = `mini-btn${isMicRecording?' active':''}`;
       bRec.textContent = isMicRecording ? 'STOP MIC' : 'REC MIC';
       bRec.addEventListener('click', async () => {
@@ -1268,40 +1288,6 @@ function appendEngineControls(container, row, targetObj, isStepMode) {
     renderSeqGrid(); renderLowerPanel();
   });
   container.appendChild(bFlt);
-
-  // 4. PER-STEP AUX FX THROWS & CONDITIONS
-  if (isStepMode) {
-    const fHead = document.createElement('div'); fHead.className = 'sub-section-head';
-    fHead.innerHTML = '<span>04 AUX FX THROWS & CONDITIONS</span><span>SPORADIC ECHO & SPACE</span>';
-    container.appendChild(fHead);
-    const cGrid = document.createElement('div'); cGrid.className = 'param-grid';
-    const cBox = document.createElement('div'); cBox.className = 'param-box';
-    cBox.innerHTML = '<div class="param-label-row"><span class="param-label">TRIGGER CONDITION</span></div>';
-    const cSel = document.createElement('select');
-    STEP_CONDITIONS.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; if (c === (targetObj.cond || 'EVERY')) o.selected = true; cSel.appendChild(o); });
-    cSel.addEventListener('change', () => { targetObj.cond = cSel.value; renderSeqGrid(); });
-    cBox.appendChild(cSel);
-
-    const mBox = document.createElement('div'); mBox.className = 'param-box';
-    mBox.innerHTML = '<div class="param-label-row"><span class="param-label">CONDITION APPLIES TO</span></div>';
-    const mSel = document.createElement('select');
-    [{v:'THROW',l:'FX THROW ONLY (BEAT DRY)'},{v:'TRIG',l:'WHOLE HIT (MUTED OFF-CYCLE)'}].forEach(o => { const op = document.createElement('option'); op.value = o.v; op.textContent = o.l; if (o.v === (targetObj.condMode || 'THROW')) op.selected = true; mSel.appendChild(o); });
-    mSel.addEventListener('change', () => { targetObj.condMode = mSel.value; renderSeqGrid(); });
-    mBox.appendChild(mSel);
-    cGrid.append(cBox, mBox); container.appendChild(cGrid);
-
-    // 4 AUX SENDS (DEL A, DEL B, REV A, REV B)
-    const sGrid = document.createElement('div'); sGrid.className = 'param-grid';
-    targetObj.sends = targetObj.sends || createDefaultAuxSends();
-    ['delA','delB','revA','revB'].forEach(k => {
-      const sBox = document.createElement('div'); sBox.className = `param-box${targetObj.sends[k]>0?' is-plocked':''}`;
-      sBox.innerHTML = `<div class="param-label-row"><span class="param-label">${k.toUpperCase()} THROW</span><span class="param-val">${Math.round((targetObj.sends[k]||0)*100)}%</span></div>`;
-      const inp = document.createElement('input'); inp.type = 'range'; inp.min = 0; inp.max = 1; inp.step = 0.01; inp.value = targetObj.sends[k] || 0;
-      inp.addEventListener('input', () => { targetObj.sends[k] = parseFloat(inp.value); sBox.querySelector('.param-val').textContent = `${Math.round(targetObj.sends[k]*100)}%`; renderSeqGrid(); });
-      sBox.appendChild(inp); sGrid.appendChild(sBox);
-    });
-    container.appendChild(sGrid);
-  }
 }
 
 function renderLowerPanel() {
@@ -1359,7 +1345,30 @@ function renderLowerPanel() {
   );
   tb.append(bAct, btns); lowerPanel.appendChild(tb);
 
-  if (row.engine.type !== 'smp') {
+  // PROMINENT PER-STEP AUX FX SENDS & CONDITIONS (MOVED TO TOP OF STEP EDITOR!)
+  const sBox = document.createElement('div'); sBox.className = 'step-sends-box';
+  sBox.innerHTML = `<div class="step-sends-head"><span>STEP ${editingStepIdx+1} AUX FX SENDS & CONDITIONS</span><span class="param-val">SPORADIC THROWS</span></div>`;
+  const condRow = document.createElement('div'); condRow.style.display = 'grid'; condRow.style.gridTemplateColumns = '1fr 1fr'; condRow.style.gap = '6px';
+  const cSel = createSelectControl('Condition', STEP_CONDITIONS.map(c=>({value:c,label:c})), step.cond || 'EVERY', v => { step.cond = v; renderSeqGrid(); });
+  const mSel = createSelectControl('Condition Applies To', [{value:'THROW',label:'FX THROW (BEAT DRY)'},{value:'TRIG',label:'WHOLE HIT (MUTED OFF-CYCLE)'}], step.condMode || 'THROW', v => { step.condMode = v; renderSeqGrid(); });
+  condRow.append(cSel, mSel); sBox.appendChild(condRow);
+
+  const sendsGrid = document.createElement('div'); sendsGrid.className = 'step-sends-grid';
+  step.sends = step.sends || createDefaultAuxSends();
+  ['delA','delB','revA','revB'].forEach(k => {
+    const sCtrl = createSliderControl(
+      `${k.toUpperCase()} SEND`, 0, 1, 0.01, step.sends[k] || 0,
+      v => { step.sends[k] = v; renderSeqGrid(); },
+      v => `${Math.round(v * 100)}%`
+    );
+    if ((step.sends[k] || 0) > 0.01) sCtrl.classList.add('is-plocked');
+    sendsGrid.appendChild(sCtrl);
+  });
+  sBox.appendChild(sendsGrid);
+  lowerPanel.appendChild(sBox);
+
+  // Step Sequencer Settings (Note / Slice, Ratchet, Shape, Level)
+  if (row.type !== 'smp') {
     const pal = getSingleOctavePalette(state.rootIndex, state.scaleName, row.seq.baseOctave), aIdx = ((step.noteIdx % pal.length) + pal.length) % pal.length;
     const nSec = document.createElement('div'); nSec.className = 'step-editor-section';
     nSec.innerHTML = `<span class="step-editor-label">NOTE (${ROOT_NOTES[state.rootIndex]} ${state.scaleName} · OCT ${row.seq.baseOctave})</span>`;
@@ -1384,6 +1393,7 @@ function renderLowerPanel() {
   LEVEL_BOXES.forEach(v => { const b = document.createElement('button'); b.className = Math.abs((step.level??1)-v)<0.03?'active':''; b.textContent = `${Math.round(v*100)}%`; b.addEventListener('click', () => { step.level = v; step.active = true; renderSeqGrid(); renderLowerPanel(); }); lr.appendChild(b); });
   lSec.appendChild(lr); lowerPanel.appendChild(lSec);
 
+  // Per-Step ADSR + Synth Parameter Locks
   appendEngineControls(lowerPanel, row, step, true);
 }
 
@@ -1391,16 +1401,20 @@ function renderLowerPanel() {
 btnFullMixMode.addEventListener('click', () => { mixViewMode = 'full'; btnFullMixMode.classList.add('active'); btnJamMixMode.classList.remove('active'); fullMixView.style.display = 'flex'; jamMixView.style.display = 'none'; renderMixPage(); });
 btnJamMixMode.addEventListener('click', () => { mixViewMode = 'jam'; btnJamMixMode.classList.add('active'); btnFullMixMode.classList.remove('active'); fullMixView.style.display = 'none'; jamMixView.style.display = 'flex'; renderMixPage(); });
 
+// ROBUST SAMPLE FILE IMPORT HANDLER
 sampleFileInput.addEventListener('change', async e => {
   const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
   try {
     showToast('DECODING FILE...'); await engine.ensureAudio();
-    const dec = await engine.ctx.decodeAudioData(await file.arrayBuffer());
+    const ab = await file.arrayBuffer();
+    const dec = await engine.ctx.decodeAudioData(ab);
     const tr = state.tracks[pendingSampleTargetIdx];
     tr.engine.buffer = dec; tr.engine.fileName = file.name; tr.mix.mute = false;
     autoDetectTransients(tr.engine); engine.updateTrackGainOnly(pendingSampleTargetIdx);
     renderSeqPage(); renderMixPage(); showToast(`LOADED: ${file.name.slice(0,14)}`);
-  } catch { showToast('FAILED TO DECODE AUDIO/VIDEO'); }
+  } catch (err) {
+    showToast('DECODE FAILED: USE WAV, MP3 OR M4A');
+  }
 });
 
 function renderMixPage() {
@@ -1419,6 +1433,16 @@ function renderMixPage() {
     const bS = document.createElement('button'); bS.textContent = 'S'; if (m.solo) bS.classList.add('active'); bS.addEventListener('click', () => { m.solo = !m.solo; engine.updateAllTrackGainsOnly(); renderMixPage(); renderSeqGrid(); });
     ms.append(bM, bS);
     strip.append(fa, vl, createSliderControl('PAN',-1,1,0.01,m.pan,v=>{m.pan=v;engine.syncTrackMix(i);},v=>v===0?'C':v<0?`L${Math.round(-v*100)}`:`R${Math.round(v*100)}`), ms);
+
+    // Direct sample loader label in MIX strip for tracks 7, 8, 9
+    if (tr.type === 'smp') {
+      const upLbl = document.createElement('label');
+      upLbl.htmlFor = 'sampleFileInput';
+      upLbl.className = 'mix-upload-label';
+      upLbl.textContent = tr.engine.fileName ? tr.engine.fileName.slice(0, 10) : 'LOAD SMP';
+      upLbl.addEventListener('pointerdown', () => { pendingSampleTargetIdx = i; });
+      strip.appendChild(upLbl);
+    }
     mixChannels.appendChild(strip);
   });
 
@@ -1538,7 +1562,7 @@ engine.on('rec', ev => {
   if (ev.status === 'armed') { btnRecord.textContent = 'ARMED'; btnRecord.classList.add('armed'); btnRecord.classList.remove('recording'); recStatusText.textContent = 'WAIT BAR 1'; }
   else if (ev.status === 'recording') {
     btnRecord.textContent = 'STOP REC'; btnRecord.classList.remove('armed'); btnRecord.classList.add('recording'); recStatusText.textContent = ev.bars > 0 ? `REC ${ev.bars} BARS` : 'REC MP4';
-clearInterval(recTimerInterval);
+    clearInterval(recTimerInterval);
     recTimerInterval = setInterval(() => { if (engine.ctx && engine.recorder.status === 'recording') { const el = Math.max(0, engine.ctx.currentTime - engine.recorder.startCtxTime); recTimer.textContent = `${String(Math.floor(el/60)).padStart(2,'0')}:${(el%60).toFixed(1).padStart(4,'0')}`; } }, 60);
   } else { if (ev.status === 'error') showToast(ev.message || 'REC ERROR'); clearInterval(recTimerInterval); btnRecord.textContent = 'REC MP4'; btnRecord.classList.remove('armed', 'recording'); recStatusText.textContent = 'IDLE'; recTimer.textContent = '00:00.0'; }
 });
