@@ -63,8 +63,11 @@
   .step-square:not(.active) .step-lvl-bar{display:none;}
   .step-ratch-dot{position:absolute;top:3px;right:3px;width:5px;height:5px;border-radius:50%;background:var(--bg);pointer-events:none;display:none;}
   .step-square.active.has-ratchet .step-ratch-dot{display:block;}
+  .step-prob-tag{position:absolute;top:2px;left:3px;font-size:7px;font-weight:700;color:var(--bg);pointer-events:none;line-height:1;display:none;}
+  .step-square.active.has-prob .step-prob-tag{display:block;}
   .step-cond-dot{position:absolute;top:3px;left:3px;width:5px;height:5px;border:1px solid var(--bg);pointer-events:none;display:none;}
   .step-square.active.has-cond .step-cond-dot{display:block;}
+  .step-square.active.has-prob .step-cond-dot{top:10px;}
   .step-shape-tag{position:absolute;bottom:4px;left:3px;font-size:7px;font-weight:700;color:var(--bg);pointer-events:none;line-height:1;display:none;}
   .step-square.active.has-shape .step-shape-tag{display:block;}
   .step-plock-tag{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:10px;height:3px;background:var(--ink);pointer-events:none;display:none;}
@@ -701,7 +704,7 @@ function createDefaultTrackState(i) {
     [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
   ][i];
   const steps = Array.from({ length:16 }, (_, k) => ({
-    active:!!pats[k], noteIdx:0, level:1, ratchet:1, gateShape:'norm',
+    active:!!pats[k], noteIdx:0, level:1, trigProb:1, ratchet:1, gateShape:'norm',
     cond:'every', condMode:'throw', delA:null, delB:null, revA:null, revB:null, locks:{}
   }));
   const lad = { ladderOn:false, ladderMode:'lp24', ladderCutoff:4200, ladderReso:0.25, ladderDrive:0.15, ladderMix:1 };
@@ -948,7 +951,6 @@ class MinSeqAudioEngine {
         this.micRec.active = false;
         try {
           const dec = await this.ctx.decodeAudioData(await blob.arrayBuffer());
-          // Peak normalize gently to -1dB if quiet
           let pk = 0; for (let c = 0; c < dec.numberOfChannels; c++) { const d = dec.getChannelData(c); for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; } }
           if (pk > 0.005 && pk < 0.85) { const g = 0.88 / pk; for (let c = 0; c < dec.numberOfChannels; c++) { const d = dec.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= g; } }
           await this.loadSampleBuffer(smpIdx, dec, `MIC_${new Date().toLocaleTimeString([],{hour12:false})}`);
@@ -1001,7 +1003,6 @@ class MinSeqAudioEngine {
     g.gain.setTargetAtTime(0.0001, relStart, rS * 0.35);
 
     const stopAt = Math.min(when + slicePlaySec + 0.01, relStart + rS * 2.2 + 0.03);
-    // Micro fade before buffer end so phrases never click
     g.gain.setTargetAtTime(0, Math.max(when + 0.005, stopAt - 0.006), 0.002);
 
     src.connect(g); g.connect(this.smpLadderNodes[smpIdx]);
@@ -1129,7 +1130,8 @@ class MinSeqAudioEngine {
         const dO = NOTE_DIVISIONS.find(d => d.id === row.seq.noteValue) || NOTE_DIVISIONS[3], stepDur = subTickSec * dO.subTicks;
         const stepIdx = this.rowStepIdx[r] % len, step = row.steps[stepIdx], loopIdx = Math.floor(this.rowStepCounter[r] / len);
         const when = Math.max(this.ctx.currentTime + 0.020, baseTime + ((this.rowStepCounter[r]%2===1)?clamp(row.seq.swing,0,0.65)*stepDur*0.48:0) + clamp(row.seq.wonk,0,1)*(Math.random()*2-1)*0.015);
-        const dn = clamp(row.seq.density??1,0,1), baseActive = step.active && (dn>=0.99||Math.random()<dn);
+        const dn = clamp(row.seq.density??1,0,1), tp = clamp(step.trigProb??1,0,1);
+        const baseActive = step.active && (dn>=0.99||Math.random()<dn) && (tp>=0.995||Math.random()<tp);
         const condHit = this._evalStepCond(step.cond, loopIdx), cMode = step.condMode || 'throw';
         const fire = baseActive && (cMode === 'trig' ? condHit : true);
 
@@ -1221,7 +1223,7 @@ function applyStateSnapshot(snap) {
   state.rows.forEach((r, i) => {
     r.seq = { ...def.rows[i].seq, ...r.seq }; r.mix = { ...def.rows[i].mix, ...r.mix }; r.engine = { ...def.rows[i].engine, ...r.engine };
     r.protectedParams = r.protectedParams || {};
-    r.steps.forEach(st => { st.locks = st.locks || {}; });
+    r.steps.forEach(st => { st.locks = st.locks || {}; if (st.trigProb === undefined) st.trigProb = 1; });
   });
   state.auxFx = { ...def.auxFx, ...(state.auxFx || {}) };
   state.globalFx = { ...def.globalFx, ...(state.globalFx || {}) };
@@ -1302,10 +1304,12 @@ function renderSeqGrid() {
     const hasPL = step.locks && Object.keys(step.locks).length > 0;
     const hasThrow = (step.delA > 0.01) || (step.delB > 0.01) || (step.revA > 0.01) || (step.revB > 0.01);
     const hasCond = step.cond && step.cond !== 'every';
+    const tp = step.trigProb ?? 1, hasProb = tp < 0.995;
     const sq = document.createElement('div');
     sq.className = 'step-square'
       + (step.active ? ' active' : '')
       + ((step.ratchet || 1) > 1 ? ' has-ratchet' : '')
+      + (hasProb ? ' has-prob' : '')
       + (hasCond ? ' has-cond' : '')
       + (gs !== 'norm' ? ' has-shape' : '')
       + (hasPL ? ' has-plock' : '')
@@ -1313,7 +1317,7 @@ function renderSeqGrid() {
       + (sIdx >= row.seq.stepLength ? ' out-of-range' : '')
       + (activePlayhead[selectedRow] === sIdx ? ' playhead' : '')
       + (seqMode === 'step' && editingStepIdx === sIdx ? ' step-selected' : '');
-    sq.innerHTML = `<div class="step-plock-tag"></div><div class="step-lvl-bar" style="width:${Math.round((step.level??1)*100)}%"></div><div class="step-ratch-dot"></div><div class="step-cond-dot"></div><div class="step-shape-tag">${gsO?gsO.tag:''}</div><div class="step-throw-dot"></div><span class="step-num-corner">${sIdx+1}</span>`;
+    sq.innerHTML = `<div class="step-plock-tag"></div><div class="step-lvl-bar" style="width:${Math.round((step.level??1)*100)}%"></div><div class="step-ratch-dot"></div><div class="step-prob-tag">${hasProb ? `${Math.round(tp*100)}%` : ''}</div><div class="step-cond-dot"></div><div class="step-shape-tag">${gsO?gsO.tag:''}</div><div class="step-throw-dot"></div><span class="step-num-corner">${sIdx+1}</span>`;
     sq.addEventListener('click', () => {
       if (seqMode === 'step') { editingStepIdx = sIdx; renderSeqGrid(); renderLowerPanel(); }
       else { step.active = !step.active; renderSeqGrid(); }
@@ -1396,7 +1400,6 @@ function drawSampleWaveform(canvas, smpIdx) {
   const vStart = clamp(slicerView.scroll * (1 - span), 0, 1 - span), vEnd = vStart + span;
   const i0 = Math.floor(vStart * data.length), i1 = Math.ceil(vEnd * data.length), step = Math.max(1, Math.floor((i1 - i0) / w));
 
-  // Highlight selected slice span
   const selS = bank.slices[slicerView.selSlice];
   if (selS) {
     const xA = clamp((selS.start - vStart) / span, 0, 1) * w, xB = clamp((selS.end - vStart) / span, 0, 1) * w;
@@ -1413,7 +1416,6 @@ function drawSampleWaveform(canvas, smpIdx) {
   }
   g.stroke();
 
-  // Draw slice markers
   bank.slices.forEach((slc, idx) => {
     const x = ((slc.start - vStart) / span) * w;
     if (x < -10 || x > w + 10) return;
@@ -1452,7 +1454,6 @@ function appendSlicerPanel(container, row) {
   box.appendChild(canvas); drawSampleWaveform(canvas, smpIdx);
 
   if (bank.buffer) {
-    // Interactive dragging on waveform
     let dragMarker = -1;
     const zoom = clamp(slicerView.zoom, 1, 8), span = 1 / zoom, vStart = clamp(slicerView.scroll * (1 - span), 0, 1 - span);
     const xToNorm = clientX => { const r = canvas.getBoundingClientRect(); return clamp(vStart + ((clientX - r.left) / r.width) * span, 0, 0.99); };
@@ -1478,7 +1479,7 @@ function appendSlicerPanel(container, row) {
       }
     });
     canvas.addEventListener('pointermove', e => {
-      if (dragMarker <= 0) return; // Marker 0 stays at 0 unless manually nudged
+      if (dragMarker <= 0) return;
       const nx = xToNorm(e.clientX), prev = bank.slices[dragMarker - 1].start + 0.005, nxt = dragMarker < bank.slices.length - 1 ? bank.slices[dragMarker + 1].start - 0.005 : 0.99;
       bank.slices[dragMarker].start = clamp(nx, prev, nxt);
       rebuildEnds(); drawSampleWaveform(canvas, smpIdx);
@@ -1495,7 +1496,6 @@ function appendSlicerPanel(container, row) {
     };
     canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
 
-    // Cut tools row
     const tools = document.createElement('div'); tools.style.display = 'flex'; tools.style.gap = '4px'; tools.style.flexWrap = 'wrap';
     const mkT = (lbl, act, fn) => { const b = document.createElement('button'); b.className = `mini-btn${act?' active':''}`; b.textContent = lbl; b.addEventListener('click', fn); return b; };
     tools.append(
@@ -1507,7 +1507,6 @@ function appendSlicerPanel(container, row) {
     );
     box.appendChild(tools);
 
-    // Fine nudge & zoom for iPhone thumb precision
     const fine = document.createElement('div'); fine.style.display = 'flex'; fine.style.gap = '4px'; fine.style.flexWrap = 'wrap'; fine.style.alignItems = 'center';
     const nudgeSlice = ms => {
       const idx = slicerView.selSlice; if (!bank.slices[idx]) return;
@@ -1534,7 +1533,6 @@ function appendSlicerPanel(container, row) {
       box.appendChild(createSliderControl('TRANSIENT SENS', 0, 1, 0.01, row.engine.sensitivity ?? 0.45, v => { row.engine.sensitivity = v; bank.slices = autoDetectTransients(bank.buffer, v); slicerView.selSlice = 0; drawSampleWaveform(canvas, smpIdx); }, v => `${Math.round(v*100)}%`));
     }
 
-    // Slice quick pills
     const pills = document.createElement('div'); pills.className = 'slice-pills';
     bank.slices.forEach((_, idx) => {
       const p = document.createElement('button'); p.className = `slice-pill${idx===slicerView.selSlice?' active':''}`; p.textContent = `S${idx+1}`;
@@ -1681,7 +1679,6 @@ function appendEngineControls(container, row, targetObj, isStepMode) {
     br.addEventListener('click', () => { if (protectMode) { row.protectedParams.octRangeNarrow = !row.protectedParams.octRangeNarrow; renderLowerPanel(); return; } const nv = !eff('octRangeNarrow'); if (isStepMode) targetObj.locks.octRangeNarrow = nv; else { row.engine.octRangeNarrow = nv; engine.syncEngineParams(row.index); } renderSeqGrid(); renderLowerPanel(); });
     bg.appendChild(br); container.appendChild(bg);
   } else {
-    // SAMPLE SLICER PARAMETERS
     if (!isStepMode) appendSlicerPanel(container, row);
     const g = document.createElement('div'); g.className = 'param-grid';
     g.append(
@@ -1705,7 +1702,7 @@ function appendEngineControls(container, row, targetObj, isStepMode) {
     container.appendChild(bg);
   }
 
-  // 3. PER-TRACK MOOG 24dB LADDER FILTER (ON ALL 10 MACHINES, P-LOCKABLE & 🔒 PROTECTABLE)
+// 3. PER-TRACK MOOG 24dB LADDER FILTER (ON ALL 10 MACHINES, P-LOCKABLE & 🔒 PROTECTABLE)
   const lHead = document.createElement('div'); lHead.className = 'sub-section-head';
   const lOn = !!eff('ladderOn');
   lHead.innerHTML = `<span>MOOG 24dB LADDER FILTER</span>`;
@@ -1781,7 +1778,9 @@ function renderLowerPanel() {
   }
 
   // PER STEP MODE
-  const step = row.steps[editingStepIdx], lockCnt = Object.keys(step.locks || {}).length + (['delA','delB','revA','revB'].filter(k => step[k] !== null && step[k] !== undefined).length);
+  const step = row.steps[editingStepIdx];
+  const lockCnt = Object.keys(step.locks || {}).length + (['delA','delB','revA','revB'].filter(k => step[k] !== null && step[k] !== undefined).length);
+  const hasProb = (step.trigProb ?? 1) < 0.995;
   const tb = document.createElement('div'); tb.className = 'panel-toolbar';
   const bAct = document.createElement('button'); bAct.className = `mini-btn${step.active?' active':''}`;
   bAct.textContent = `STEP ${editingStepIdx+1}: ${step.active ? 'ON' : 'REST'}`;
@@ -1792,7 +1791,7 @@ function renderLowerPanel() {
     mkB('COPY', false, () => { copiedStep = JSON.parse(JSON.stringify(step)); showToast(`COPIED STEP ${editingStepIdx+1}`); renderLowerPanel(); }),
     mkB('PASTE', !copiedStep, () => { if (!copiedStep) return; row.steps[editingStepIdx] = JSON.parse(JSON.stringify(copiedStep)); renderSeqGrid(); renderLowerPanel(); showToast(`PASTED TO STEP ${editingStepIdx+1}`); }),
     mkB('RND STEP', false, () => { randomizeEngineOrStep(selectedRow, step.locks, true); step.active = true; engine.manualTrigger(selectedRow, editingStepIdx); renderSeqGrid(); renderLowerPanel(); showToast(`STEP ${editingStepIdx+1} VARIATION`); }),
-    mkB(`CLR (${lockCnt})`, lockCnt === 0 && (step.cond||'every')==='every', () => { step.locks = {}; step.delA = step.delB = step.revA = step.revB = null; step.cond = 'every'; renderSeqGrid(); renderLowerPanel(); showToast('STEP LOCKS CLEARED'); })
+    mkB(`CLR (${lockCnt})`, lockCnt === 0 && (step.cond||'every')==='every' && !hasProb, () => { step.locks = {}; step.delA = step.delB = step.revA = step.revB = null; step.cond = 'every'; step.trigProb = 1; renderSeqGrid(); renderLowerPanel(); showToast('STEP LOCKS CLEARED'); })
   );
   tb.append(bAct, btns); lowerPanel.appendChild(tb);
 
@@ -1818,7 +1817,7 @@ function renderLowerPanel() {
     nSec.appendChild(ng); lowerPanel.appendChild(nSec);
   }
 
-  // Ratchet, Gate/Shape, Level
+  // Ratchet, Gate/Shape, Level, Trig Probability
   const rSec = document.createElement('div'); rSec.className = 'step-editor-section'; rSec.innerHTML = '<span class="step-editor-label">RATCHET</span>';
   const rr = document.createElement('div'); rr.className = 'ratchet-row';
   RATCHET_OPTIONS.forEach(rv => { const rb = document.createElement('button'); rb.className = `ratchet-btn${(step.ratchet||1)===rv?' active':''}`; rb.textContent = `${rv}×`; rb.addEventListener('click', () => { step.ratchet = rv; step.active = true; renderSeqGrid(); renderLowerPanel(); }); rr.appendChild(rb); });
@@ -1834,6 +1833,19 @@ function renderLowerPanel() {
   const lr = document.createElement('div'); lr.className = 'quick-btn-row';
   LEVEL_BOXES.forEach(v => { const b = document.createElement('button'); b.className = Math.abs((step.level??1)-v)<0.03?'active':''; b.textContent = `${Math.round(v*100)}%`; b.addEventListener('click', () => { step.level = v; step.active = true; renderSeqGrid(); renderLowerPanel(); }); lr.appendChild(b); });
   lSec.appendChild(lr); lowerPanel.appendChild(lSec);
+
+  const pSec = document.createElement('div'); pSec.className = 'step-editor-section';
+  pSec.appendChild(createSliderControl('TRIG PROBABILITY', 0, 1, 0.01, step.trigProb ?? 1, v => {
+    step.trigProb = v;
+    const sq = document.querySelectorAll('#activeStepGrid .step-square')[editingStepIdx];
+    if (sq) {
+      const hp = v < 0.995;
+      sq.classList.toggle('has-prob', hp);
+      const pt = sq.querySelector('.step-prob-tag');
+      if (pt) pt.textContent = hp ? `${Math.round(v * 100)}%` : '';
+    }
+  }, pct));
+  lowerPanel.appendChild(pSec);
 
   // SPORADIC FX THROWS & CONDITION
   const fxBox = document.createElement('div'); fxBox.className = 'fx-throws-box';
