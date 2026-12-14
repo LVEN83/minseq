@@ -783,30 +783,32 @@ registerProcessor('minseq-reverb-processor', MinSeqReverbProcessor);
 class MinSeqMasterProcessor extends AudioWorkletProcessor {
   constructor(){
     super(); this.sr=sampleRate; this.invSr=1/sampleRate;
-    this.p={subMonoHz:100,softClip:0,masterGainDb:6,audition:'full',recording:false};
+    this.p={subMonoHz:100,softClip:0,masterGainDb:3.5,audition:'full',recording:false};
     this.port.onmessage=(e)=>{if(e.data&&e.data.params)Object.assign(this.p,e.data.params);};
     this.lpL=0;this.lpR=0;this.phH=0;this.phL=0;this.pk=0;this.rms=0;this.mc=0;
-    this.laLen=Math.max(16,Math.round(this.sr*0.004));
+    this.laLen=Math.max(16,Math.round(this.sr*0.005));
+    this.holdLen=Math.max(32,Math.round(this.sr*0.028));
+    this.winLen=this.laLen+this.holdLen;
     this.dL=new Float32Array(this.laLen); this.dR=new Float32Array(this.laLen); this.laPos=0;
-    this.deqCap=this.laLen+2; this.deqIdx=new Float64Array(this.deqCap); this.deqVal=new Float32Array(this.deqCap);
+    this.deqCap=this.winLen+2; this.deqIdx=new Float64Array(this.deqCap); this.deqVal=new Float32Array(this.deqCap);
     this.deqHead=0; this.deqTail=0; this.sampleIdx=0;
-    this.envG=1; this.atkC=1-Math.exp(-1/(0.0007*this.sr)); this.relC=1-Math.exp(-1/(0.085*this.sr));
-    this.mGainSm=Math.pow(10,6/20); this.gSmC=1-Math.exp(-1/(0.005*this.sr));
+    this.envG=1; this.atkC=1-Math.exp(-1/(0.00045*this.sr)); this.relC=1-Math.exp(-1/(0.140*this.sr));
+    this.mGainSm=Math.pow(10,3.5/20); this.gSmC=1-Math.exp(-1/(0.005*this.sr));
   }
   process(inputs,outputs){
     const inp=inputs[0],out=outputs[0]; if(!out||out.length<2)return true;
     const oL=out[0],oR=out[1]; if(!inp||!inp[0]||inp[0].length!==oL.length){oL.fill(0);oR.fill(0);return true;}
     const iL=inp[0],iR=(inp[1]&&inp[1].length===oR.length)?inp[1]:inp[0],p=this.p,subC=(p.subMonoHz??0)>25?(1-Math.exp(-2*Math.PI*p.subMonoHz*this.invSr)):0;
     const clp=Math.max(0,Math.min(1,p.softClip??0)),cG=1+clp*1.4,cN=1/Math.tanh(cG*0.85),aud=p.recording?'full':(p.audition||'full'),hC=1-Math.exp(-2*Math.PI*280*this.invSr),lC=1-Math.exp(-2*Math.PI*3500*this.invSr);
-    const mGain=Math.pow(10,Math.max(-24,Math.min(18,p.masterGainDb??6))/20),ceil=0.966,laLen=this.laLen,deqCap=this.deqCap;
+    const mGain=Math.pow(10,Math.max(-24,Math.min(18,p.masterGainDb??3.5))/20),targetCeil=0.925,ceil=0.93,laLen=this.laLen,winLen=this.winLen,deqCap=this.deqCap;
     for(let i=0;i<oL.length;i++){
       let sL=iL[i],sR=iR[i];
       if(subC>0){this.lpL+=(sL-this.lpL)*subC;this.lpR+=(sR-this.lpR)*subC;const sm=(this.lpL+this.lpR)*0.5;sL=sm+(sL-this.lpL);sR=sm+(sR-this.lpR);}
       if(clp>0.01){sL=sL*(1-clp)+Math.tanh(sL*cG)*cN*0.88*clp;sR=sR*(1-clp)+Math.tanh(sR*cG)*cN*0.88*clp;}
       this.mGainSm+=(mGain-this.mGainSm)*this.gSmC;
       sL*=this.mGainSm; sR*=this.mGainSm;
-      const pkIn=Math.max(Math.abs(sL),Math.abs(sR)), req=(pkIn>ceil&&Number.isFinite(pkIn))?(ceil/pkIn):1;
-      const n=this.sampleIdx++, expLim=n-laLen;
+      const pkIn=Math.max(Math.abs(sL),Math.abs(sR)), req=(pkIn>targetCeil&&Number.isFinite(pkIn))?(targetCeil/pkIn):1;
+      const n=this.sampleIdx++, expLim=n-winLen;
       while(this.deqHead!==this.deqTail && this.deqIdx[this.deqHead]<expLim) this.deqHead=(this.deqHead+1)%deqCap;
       while(this.deqHead!==this.deqTail){
         const bk=(this.deqTail-1+deqCap)%deqCap;
@@ -894,7 +896,7 @@ const createDefaultMuteScenes = () => [
   {label:'S9 BREAK',mutes:[true,true,false,true,false,true,false,false,false,false]},
   {label:'S10 KICK',mutes:[false,true,true,true,true,true,true,true,true,true]}
 ];
-const createDefaultState = () => ({ bpm:124, rootIndex:9, scaleName:'Minor', rows:TRACK_DEFS.map((_,i)=>createDefaultTrackState(i)), auxFx:createDefaultAuxFx(), muteScenes:createDefaultMuteScenes(), globalFx:{tapeDrive:0.06,cassette:0,glue:0.20,subMonoHz:100,softClip:0.04,masterGainDb:6,auditionMode:'full'} });
+const createDefaultState = () => ({ bpm:124, rootIndex:9, scaleName:'Minor', rows:TRACK_DEFS.map((_,i)=>createDefaultTrackState(i)), auxFx:createDefaultAuxFx(), muteScenes:createDefaultMuteScenes(), globalFx:{tapeDrive:0.06,cassette:0,glue:0.20,subMonoHz:100,softClip:0.04,masterGainDb:3.5,auditionMode:'full'} });
 
 const PRESET_KEY = 'minseq_presets_v12_wtrng';
 const loadPresetsFromStorage = () => { try { const a = JSON.parse(localStorage.getItem(PRESET_KEY) || 'null'); if (Array.isArray(a) && a.length === 5) return a; } catch {} return [null,null,null,null,null]; };
@@ -1166,7 +1168,7 @@ class MinSeqAudioEngine {
 
     const gl = clamp(gfx.glue ?? 0.20, 0, 1);
     if (Math.abs(gl - this._lastSyncSnap.glue) > 0.005) { this._lastSyncSnap.glue = gl; this.glueComp.threshold.setTargetAtTime(-4 - gl*18, t, 0.025); this.glueComp.ratio.setTargetAtTime(1.1 + gl*2.6, t, 0.025); this.glueMakeup.gain.setTargetAtTime(1 + gl*0.14, t, 0.025); }
-    if (this.masterFinishNode) this.masterFinishNode.port.postMessage({ params:{ subMonoHz:gfx.subMonoHz??100, softClip:gfx.softClip??0, masterGainDb:gfx.masterGainDb??6, audition:gfx.auditionMode||'full', recording:this.recorder.status==='recording'||this.recorder.status==='armed' } });
+    if (this.masterFinishNode) this.masterFinishNode.port.postMessage({ params:{ subMonoHz:gfx.subMonoHz??100, softClip:gfx.softClip??0, masterGainDb:gfx.masterGainDb??3.5, audition:gfx.auditionMode||'full', recording:this.recorder.status==='recording'||this.recorder.status==='armed' } });
   }
 
   _triggerRingsVoice(r, freq, when, stepDur, level, gateShape, locks) {
@@ -2400,7 +2402,7 @@ function renderMixPage() {
     createSliderControl('Glue',0,1,0.01,gfx.glue??0.20,v=>{gfx.glue=v;engine.syncMasterBus();},pct),
     createSliderControl('Sub Mono',0,160,5,gfx.subMonoHz??100,v=>{gfx.subMonoHz=v<30?0:Math.round(v);engine.syncMasterBus();},v=>v<30?'off':`<${Math.round(v)}Hz`),
     createSliderControl('Soft Clip',0,1,0.01,gfx.softClip??0.04,v=>{gfx.softClip=v;engine.syncMasterBus();},pct),
-    createSliderControl('Master Gain',-12,15,0.5,gfx.masterGainDb??6,v=>{gfx.masterGainDb=v;engine.syncMasterBus();},v=>`${v>0?'+':''}${v.toFixed(1)}dB`)
+    createSliderControl('Master Gain',-12,15,0.5,gfx.masterGainDb??3.5,v=>{gfx.masterGainDb=v;engine.syncMasterBus();},v=>`${v>0?'+':''}${v.toFixed(1)}dB`)
   );
   const ab = document.createElement('div'); ab.className = 'param-box'; ab.innerHTML = '<span class="param-label">AUDITION CHECK</span>';
   const ar = document.createElement('div'); ar.className = 'audition-bar';
@@ -2559,7 +2561,7 @@ function uiAnimFrame() {
       engine.sampleMeters().forEach((l, i) => { const f = byId(`meterFill-${i}`), d = byId(`duckDot-${i}`); if (f) f.style.height = `${Math.round(l.level*100)}%`; if (d) d.classList.toggle('ducking', l.ducking); });
       if (masterMeterReadout) {
         const pk = engine.masterPeak > 0.0001 ? (20 * Math.log10(engine.masterPeak)).toFixed(1) : '-∞', lu = engine.masterRms > 0.0001 ? (20 * Math.log10(engine.masterRms) - 0.7).toFixed(1) : '-∞';
-        masterMeterReadout.textContent = `peak ${pk} dB · lufs ${lu}`; masterMeterReadout.classList.toggle('hot', engine.masterPeak > 0.95);
+        masterMeterReadout.textContent = `peak ${pk} dB · lufs ${lu}`; masterMeterReadout.classList.toggle('hot', engine.masterPeak > 0.92);
       }
     } else if (engine.recorder.status !== 'recording') { engine.sampleMeters(); engine.drawOscilloscope(recOscCanvas, engine.recorder.status === 'armed' ? 'wait bar 1' : ''); }
   }
