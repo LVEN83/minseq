@@ -529,7 +529,7 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
     const aS=0.0012+Math.pow(atk,2.0)*0.55, dS=0.018+Math.pow(dec,1.6)*1.45, rS=0.016+Math.pow(rel,1.6)*1.80;
     if(v.t>=v.gateDur && v.envSt!=='rel' && v.envSt!=='off') v.envSt='rel';
     if(v.envSt==='atk'){ v.envVal+=inv/aS; if(v.envVal>=1){v.envVal=1;v.envSt='dec';} }
-    else if(v.envSt==='dec'){ const k=1-Math.exp(-inv/(dS*0.36)); v.envVal+=(sus-v.envVal)*k; if(Math.abs(v.envVal-sus)<0.002&&v.t>aS+dS){v.envVal=sus;v.envSt='sus';} }
+    else if(v.envSt==='dec'){ if(this.et!=='ram'||v.t>=0.020){ const k=1-Math.exp(-inv/(dS*0.36)); v.envVal+=(sus-v.envVal)*k; if(Math.abs(v.envVal-sus)<0.002&&v.t>aS+dS){v.envVal=sus;v.envSt='sus';} } }
     else if(v.envSt==='sus'){ v.envVal=sus; }
     else if(v.envSt==='rel'){ v.envVal*=Math.exp(-inv/(rS*0.36)); if(v.envVal<0.0004&&v.t>0.015){v.envVal=0;v.envSt='off';v.on=false;} }
     return v.envVal;
@@ -542,27 +542,30 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
   }
   _ram(v,t,env,rec){
     const isBd1=this._vp(v,'bdMode','bd2')==='bd1';
-    const clk=Math.max(0,Math.min(1,this._vp(v,'click',0.32))), swp=Math.max(0,Math.min(1,this._vp(v,'sweep',0.44)));
+    const clk=Math.max(0,Math.min(1,this._vp(v,'click',0.35))), swp=Math.max(0,Math.min(1,this._vp(v,'sweep',0.46)));
     const depN=Math.max(0,Math.min(1,this._vp(v,'depth',0.38))), drv=Math.max(0,Math.min(1,this._vp(v,'drive',0)));
-    const os=this._vp(v,'pitchRange5',false)?5:2, pn=Math.max(0,Math.min(1,this._vp(v,'pitch',0.42)));
+    const os=this._vp(v,'pitchRange5',false)?5:2, pn=Math.max(0,Math.min(1,this._vp(v,'pitch',0.48)));
     const bH=Math.max(28,Math.min(340,v.freq*Math.pow(2,(pn-0.5)*os)));
-    const dep=isBd1?(0.006+Math.pow(depN,1.35)*0.055):(0.012+Math.pow(depN,1.35)*0.085);
-    const swpEnv=isBd1?(Math.exp(-t/dep)*0.62+Math.exp(-t/(dep*0.24))*0.38):Math.exp(-t/dep);
-    const cH=Math.max(28,Math.min(this.sr*0.28,bH*Math.pow(2,(isBd1?(0.30+swp*2.40):(0.18+swp*1.65))*swpEnv)));
+    const dep=isBd1?(0.006+Math.pow(depN,1.35)*0.055):(0.014+Math.pow(depN,1.35)*0.080);
+    const swpEnv=isBd1?(Math.exp(-t/dep)*0.60+Math.exp(-t/(dep*0.25))*0.40):Math.exp(-t/dep);
+    const cH=Math.max(28,Math.min(this.sr*0.28,bH*Math.pow(2,(isBd1?(0.35+swp*2.20):(0.24+swp*1.65))*swpEnv)));
     v.p0=(v.p0+cH*this.invSr)%1;
-    const onS=isBd1?0.0012:0.0032, onEnv=t<onS?(0.5-0.5*Math.cos(Math.PI*(t/onS))):1;
-    const kHz=isBd1?(220+clk*360):(170+clk*220), kTau=isBd1?0.0020:0.0028, kOn=1-Math.exp(-t/(isBd1?0.0004:0.0008));
-    const knock=clk>0.005?(Math.sin(2*Math.PI*kHz*t)*Math.exp(-t/kTau)*kOn*clk*(isBd1?0.30:0.22)):0;
-    let sig=(Math.sin(2*Math.PI*v.p0)*onEnv+knock)*env;
-    if(this._vp(v,'hpfOn',true)) sig=this._svf(v,0,sig,26,0.65,2,rec);
+    const onS=isBd1?0.0014:0.0035, onEnv=t<onS?(0.5-0.5*Math.cos(Math.PI*(t/onS))):1;
+    const ph=2*Math.PI*v.p0, h2Amt=(isBd1?0.09:0.12)*Math.exp(-t/(isBd1?0.040:0.055));
+    const fund=Math.sin(ph)+h2Amt*Math.sin(2*ph);
+    const kHz=isBd1?(240+clk*320):(185+clk*195), kTau=isBd1?0.0022:0.0030, kOn=1-Math.exp(-t/(isBd1?0.0004:0.0009));
+    const knock=clk>0.005?(Math.sin(2*Math.PI*kHz*t)*Math.exp(-t/kTau)*kOn*clk*(isBd1?0.32:0.22)):0;
+    let sig=(fund*onEnv+knock)*env;
+    if(this._vp(v,'hpfOn',true)) sig=this._svf(v,0,sig,28,0.65,2,rec);
+    sig=Math.tanh(sig*0.72)/0.72;
     if(drv>0.01){
       if(this._vp(v,'driveType','warm')==='clip'){
-        const g=1+drv*3.6; sig=Math.tanh(sig*g)/Math.tanh(g);
+        const g=1+drv*3.2; sig=Math.tanh(sig*g)/Math.tanh(g);
       }else{
-        const g=1+drv*2.2; sig=(Math.tanh(sig*g+0.12*drv*sig*sig)/Math.tanh(g))/(1+drv*0.14);
+        const g=1+drv*2.0; sig=(Math.tanh(sig*g+0.12*drv*sig*sig)/Math.tanh(g))/(1+drv*0.14);
       }
     }
-    return sig*0.60;
+    return sig*0.37;
   }
   _wtd(v,t,env,rnd,rec){
     const bP=Math.max(0,Math.min(1,this._vp(v,'basePitch',0.24))), pTr=Math.max(0,Math.min(1,this._vp(v,'wtPitchTrack',0.35)));
@@ -881,7 +884,7 @@ function createDefaultTrackState(i) {
   }));
   const lad = { ladderOn:false, ladderMode:'lp24', ladderCutoff:4200, ladderReso:0.25, ladderDrive:0.15, ladderMix:1 };
   let eng;
-  if (et === 'ram') eng = { atk:0, dec:0.34, sus:0, rel:0.32, bdMode:'bd2', pitch:0.42, sweep:0.44, depth:0.38, click:0.32, drive:0, driveType:'warm', hpfOn:true, pitchRange5:false, levelIdx:2, ...lad };
+  if (et === 'ram') eng = { atk:0, dec:0.32, sus:0, rel:0.32, bdMode:'bd2', pitch:0.48, sweep:0.44, depth:0.38, click:0.35, drive:0, driveType:'warm', hpfOn:true, pitchRange5:false, levelIdx:2, ...lad };
   else if (et === 'wtrng') eng = {
     atk:0, dec:0.44, sus:0, rel:0.28, voiceType:def.defaultVoice || 'wtd',
     wavePos:0.15, wtCurve:0.00, wtEnv:0.50, wtFold:0.18, wtFmAmt:0.22, basePitch:0.24, wtPitchTrack:0.35, pitchEnv:0.72, pitchDecay:0.26, noiseMix:0.18, noiseTone:0.55, noiseDecay:0.22, wtCutoff:0.74, wtReso:0.20,
@@ -895,7 +898,7 @@ function createDefaultTrackState(i) {
     index:i,
     seq:{ noteValue:'1/16', stepLength:16, direction:'forward', swing:0, wonk:0, density:1, drift:0, baseOctave:[1,3,3,2,3,3,4,3,3,3][i] },
     steps, engine:eng, protectedParams:{},
-    mix:{ volume:0.78, pan:0, mute:i!==0, solo:false, duckDepth:i===0?0:0.28, eqEnabled:false, eqMode:'post', eqFreq:[80,720,1200,240,650,1600,2400,900,1400,2200][i], eqWidth:0.60, delA:0, delB:0, revA:0, revB:0 }
+    mix:{ volume:0.78, pan:0, mute:i!==0, solo:false, duckDepth:i===0?0:0.36, eqEnabled:false, eqMode:'post', eqFreq:[80,720,1200,240,650,1600,2400,900,1400,2200][i], eqWidth:0.60, delA:0, delB:0, revA:0, revB:0 }
   };
 }
 const createDefaultMuteScenes = () => [
@@ -1936,7 +1939,7 @@ function appendEngineControls(container, row, targetObj, isStepMode) {
 
     const g = document.createElement('div'); g.className = 'param-grid';
     const pF = v => { const os = eff('pitchRange5') ? 5 : 2, m = Math.round((eff('pitchRange5') ? 12 : 24) + v * os * 12); return `${Math.round(midiToHz(m))}Hz · ${midiToNoteName(m)}`; };
-    const dF = v => `${Math.round((curBd === 'bd1' ? (6 + Math.pow(v, 1.35) * 55) : (12 + Math.pow(v, 1.35) * 85)))}ms`;
+    const dF = v => `${Math.round((curBd === 'bd1' ? (6 + Math.pow(v, 1.35) * 55) : (14 + Math.pow(v, 1.35) * 80)))}ms`;
     g.append(
       makeEngineSlider(row,'pitch','TUNE',0,1,0.01,targetObj,isStepMode,null,pF),
       makeEngineSlider(row,'sweep','SWEEP',0,1,0.01,targetObj,isStepMode,null,pct),
