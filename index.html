@@ -415,7 +415,7 @@ const ROOT_NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const SCALE_TYPES = {'Minor':[0,2,3,5,7,8,10],'Phrygian':[0,1,3,5,7,8,10],'Phrygian Dom':[0,1,4,5,7,8,10],'Dorian':[0,2,3,5,7,9,10],'Harmonic Min':[0,2,3,5,7,8,11],'Melodic Min':[0,2,3,5,7,9,11],'Locrian':[0,1,3,5,6,8,10],'Major':[0,2,4,5,7,9,11],'Mixolydian':[0,2,4,5,7,9,10],'Lydian':[0,2,4,6,7,9,11],'Minor Pent':[0,3,5,7,10],'Major Pent':[0,2,4,7,9],'Blues':[0,3,5,6,7,10],'Hirajoshi':[0,2,3,7,8],'Whole Tone':[0,2,4,6,8,10],'Diminished':[0,1,3,4,6,7,9,10]};
 
 const TRACK_DEFS = [
-  {code:'01',name:'RAM',short:'RAM',full:'battering ram',engineType:'ram'},
+  {code:'01',name:'TBÄR',short:'TBÄR',full:'tbär · analog bd',engineType:'ram'},
   {code:'02',name:'WTD',short:'WTD',full:'wt drums / rings',engineType:'wtrng',defaultVoice:'wtd'},
   {code:'03',name:'RNG',short:'RNG',full:'rings pm / wt drums',engineType:'wtrng',defaultVoice:'rng'},
   {code:'04',name:'BAS1',short:'BAS1',full:'basimilus 1',engineType:'bas'},
@@ -541,14 +541,28 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
     this.oL=this._svf(v,10,sL,fc,0.8,md,rec); this.oR=this._svf(v,11,sR,fc,0.8,md,rec);
   }
   _ram(v,t,env,rec){
-    const clk=Math.max(0,Math.min(1,this._vp(v,'click',0.44))), dep=0.007+Math.pow(this._vp(v,'depth',0.40),1.35)*0.095, drv=Math.max(0,Math.min(1,this._vp(v,'drive',0.20)));
-    const os=this._vp(v,'pitchRange5',false)?5:2, pn=this._vp(v,'pitch',0.42), bH=Math.max(28,Math.min(340,v.freq*Math.pow(2,(pn-0.5)*os)));
-    const cH=Math.max(28,Math.min(this.sr*0.28,bH*Math.pow(2,(0.35+clk*2.15)*(Math.exp(-t/dep)*0.72+Math.exp(-t/(dep*0.25))*0.28))));
+    const isBd1=this._vp(v,'bdMode','bd2')==='bd1';
+    const clk=Math.max(0,Math.min(1,this._vp(v,'click',0.32))), swp=Math.max(0,Math.min(1,this._vp(v,'sweep',0.44)));
+    const depN=Math.max(0,Math.min(1,this._vp(v,'depth',0.38))), drv=Math.max(0,Math.min(1,this._vp(v,'drive',0)));
+    const os=this._vp(v,'pitchRange5',false)?5:2, pn=Math.max(0,Math.min(1,this._vp(v,'pitch',0.42)));
+    const bH=Math.max(28,Math.min(340,v.freq*Math.pow(2,(pn-0.5)*os)));
+    const dep=isBd1?(0.006+Math.pow(depN,1.35)*0.055):(0.012+Math.pow(depN,1.35)*0.085);
+    const swpEnv=isBd1?(Math.exp(-t/dep)*0.62+Math.exp(-t/(dep*0.24))*0.38):Math.exp(-t/dep);
+    const cH=Math.max(28,Math.min(this.sr*0.28,bH*Math.pow(2,(isBd1?(0.30+swp*2.40):(0.18+swp*1.65))*swpEnv)));
     v.p0=(v.p0+cH*this.invSr)%1;
-    let sig=(Math.sin(2*Math.PI*v.p0)+Math.sin(2*Math.PI*(240+clk*720)*t)*Math.exp(-t/(0.0015+(1-clk)*0.0012))*clk*0.36)*env;
-    if(this._vp(v,'hpfOn',true)){ sig=this._svf(v,0,sig,31,0.707,2,rec); sig=this._svf(v,1,sig,31,0.707,2,rec); }
-    if(drv>0.01){ if(this._vp(v,'driveType','fold')==='fold'){const f2=Math.sin(Math.sin(sig*(1+drv*2.6)*1.15)*(1+drv*1.4)); sig=(sig*(1-drv*0.45)+f2*(drv*0.65))/(1+drv*0.28);} else {const pr=sig*(1+drv*7.5); sig=Math.max(-0.78,Math.min(0.78,pr*0.65+Math.tanh(pr*0.35)*0.35))*(0.85/(0.78+drv*0.15));} }
-    return sig*0.92;
+    const onS=isBd1?0.0012:0.0032, onEnv=t<onS?(0.5-0.5*Math.cos(Math.PI*(t/onS))):1;
+    const kHz=isBd1?(220+clk*360):(170+clk*220), kTau=isBd1?0.0020:0.0028, kOn=1-Math.exp(-t/(isBd1?0.0004:0.0008));
+    const knock=clk>0.005?(Math.sin(2*Math.PI*kHz*t)*Math.exp(-t/kTau)*kOn*clk*(isBd1?0.30:0.22)):0;
+    let sig=(Math.sin(2*Math.PI*v.p0)*onEnv+knock)*env;
+    if(this._vp(v,'hpfOn',true)) sig=this._svf(v,0,sig,26,0.65,2,rec);
+    if(drv>0.01){
+      if(this._vp(v,'driveType','warm')==='clip'){
+        const g=1+drv*3.6; sig=Math.tanh(sig*g)/Math.tanh(g);
+      }else{
+        const g=1+drv*2.2; sig=(Math.tanh(sig*g+0.12*drv*sig*sig)/Math.tanh(g))/(1+drv*0.14);
+      }
+    }
+    return sig*0.60;
   }
   _wtd(v,t,env,rnd,rec){
     const bP=Math.max(0,Math.min(1,this._vp(v,'basePitch',0.24))), pTr=Math.max(0,Math.min(1,this._vp(v,'wtPitchTrack',0.35)));
@@ -867,7 +881,7 @@ function createDefaultTrackState(i) {
   }));
   const lad = { ladderOn:false, ladderMode:'lp24', ladderCutoff:4200, ladderReso:0.25, ladderDrive:0.15, ladderMix:1 };
   let eng;
-  if (et === 'ram') eng = { atk:0, dec:0.38, sus:0, rel:0.22, pitch:0.42, click:0.44, depth:0.40, drive:0.20, driveType:'fold', hpfOn:true, pitchRange5:false, levelIdx:2, ...lad };
+  if (et === 'ram') eng = { atk:0, dec:0.34, sus:0, rel:0.32, bdMode:'bd2', pitch:0.42, sweep:0.44, depth:0.38, click:0.32, drive:0, driveType:'warm', hpfOn:true, pitchRange5:false, levelIdx:2, ...lad };
   else if (et === 'wtrng') eng = {
     atk:0, dec:0.44, sus:0, rel:0.28, voiceType:def.defaultVoice || 'wtd',
     wavePos:0.15, wtCurve:0.00, wtEnv:0.50, wtFold:0.18, wtFmAmt:0.22, basePitch:0.24, wtPitchTrack:0.35, pitchEnv:0.72, pitchDecay:0.26, noiseMix:0.18, noiseTone:0.55, noiseDecay:0.22, wtCutoff:0.74, wtReso:0.20,
@@ -881,7 +895,7 @@ function createDefaultTrackState(i) {
     index:i,
     seq:{ noteValue:'1/16', stepLength:16, direction:'forward', swing:0, wonk:0, density:1, drift:0, baseOctave:[1,3,3,2,3,3,4,3,3,3][i] },
     steps, engine:eng, protectedParams:{},
-    mix:{ volume:i===0?0.84:0.78, pan:0, mute:i!==0, solo:false, duckDepth:i===0?0:0.28, eqEnabled:false, eqMode:'post', eqFreq:[80,720,1200,240,650,1600,2400,900,1400,2200][i], eqWidth:0.60, delA:0, delB:0, revA:0, revB:0 }
+    mix:{ volume:0.78, pan:0, mute:i!==0, solo:false, duckDepth:i===0?0:0.28, eqEnabled:false, eqMode:'post', eqFreq:[80,720,1200,240,650,1600,2400,900,1400,2200][i], eqWidth:0.60, delA:0, delB:0, revA:0, revB:0 }
   };
 }
 const createDefaultMuteScenes = () => [
@@ -1357,7 +1371,7 @@ class MinSeqAudioEngine {
     await this.ensureAudio(); const when = this.ctx.currentTime + 0.012, row = this.state.rows[r], pal = getSingleOctavePalette(this.state.rootIndex, this.state.scaleName, row.seq.baseOctave);
     const st = stepIdx !== null ? row.steps[stepIdx] : null;
     const locks = (st && st.locks && Object.keys(st.locks).length) ? { ...st.locks } : null;
-    const lvlBase = r === 0 ? [0.42,0.72,1][row.engine.levelIdx??2] : 0.90;
+    const lvlBase = r === 0 ? [0.55,0.78,1][row.engine.levelIdx??2] : 0.90;
     const level = st ? clamp((st.level??1) * lvlBase, 0.08, 1) : lvlBase;
     this._applyStepAuxSends(r, when, st, true);
 
@@ -1441,7 +1455,7 @@ class MinSeqAudioEngine {
           this._applyStepAuxSends(r, when, step, applyThrowAndLocks);
           const locks = (applyThrowAndLocks && step.locks && Object.keys(step.locks).length) ? { ...step.locks } : null;
           const ratch = clamp(Math.round(step.ratchet||1),1,16), gSh = step.gateShape||'norm';
-          const lvl = clamp((step.level??1) * (et==='ram'?[0.42,0.72,1][row.engine.levelIdx??2]:0.90), 0.08, 1);
+          const lvl = clamp((step.level??1) * (et==='ram'?[0.55,0.78,1][row.engine.levelIdx??2]:0.90), 0.08, 1);
           const sD = stepDur / ratch;
           if (r < 7) {
             const dr = clamp(row.seq.drift??0,0,1);
@@ -1510,7 +1524,7 @@ function randomizeEngineOrStep(r, targetObj, isStepLock) {
   setP('sus', et === 'smp' ? (0.3 + Math.random() * 0.7) : (et === 'pla' ? Math.random() * 0.45 : (Math.random() < 0.25 ? Math.random() * 0.4 : 0)));
   setP('rel', 0.12 + Math.random() * 0.58);
   if (et === 'ram') {
-    setP('pitch', 0.25 + Math.random() * 0.50); setP('click', 0.15 + Math.random() * 0.80); setP('depth', 0.18 + Math.random() * 0.65); setP('drive', Math.random() * 0.70);
+    setP('pitch', 0.28 + Math.random() * 0.42); setP('sweep', 0.20 + Math.random() * 0.60); setP('click', 0.12 + Math.random() * 0.55); setP('depth', 0.18 + Math.random() * 0.55); setP('drive', Math.random() * 0.35);
   } else if (et === 'wtrng') {
     const vt = (isStepLock && targetObj.voiceType) || row.engine.voiceType || 'wtd';
     if (vt === 'wtd') {
@@ -1904,13 +1918,31 @@ function appendEngineControls(container, row, targetObj, isStepMode) {
   container.appendChild(pHead);
 
   if (et === 'ram') {
+    const curBd = eff('bdMode') || 'bd2';
+    const sw = document.createElement('div'); sw.className = 'engine-switch-pill';
+    [{id:'bd1',lbl:`${prot.bdMode?'🔒 ':''}BD 1 · PUNCH`},{id:'bd2',lbl:`${prot.bdMode?'🔒 ':''}BD 2 · ROUND`}].forEach(opt => {
+      const b = document.createElement('button'); b.textContent = opt.lbl;
+      if (curBd === opt.id) b.classList.add('active');
+      if (isLk('bdMode')) b.classList.add('is-plocked');
+      b.addEventListener('click', () => {
+        if (protectMode) { row.protectedParams.bdMode = !row.protectedParams.bdMode; renderLowerPanel(); return; }
+        if (isStepMode) targetObj.locks.bdMode = opt.id;
+        else { row.engine.bdMode = opt.id; engine.syncEngineParams(0); }
+        renderSeqGrid(); renderLowerPanel();
+      });
+      sw.appendChild(b);
+    });
+    container.appendChild(sw);
+
     const g = document.createElement('div'); g.className = 'param-grid';
-    const pF = v => midiToNoteName(Math.round((eff('pitchRange5')?12:24) + v*(eff('pitchRange5')?5:2)*12));
+    const pF = v => { const os = eff('pitchRange5') ? 5 : 2, m = Math.round((eff('pitchRange5') ? 12 : 24) + v * os * 12); return `${Math.round(midiToHz(m))}Hz · ${midiToNoteName(m)}`; };
+    const dF = v => `${Math.round((curBd === 'bd1' ? (6 + Math.pow(v, 1.35) * 55) : (12 + Math.pow(v, 1.35) * 85)))}ms`;
     g.append(
-      makeEngineSlider(row,'pitch','PITCH',0,1,0.01,targetObj,isStepMode,null,pF),
-      makeEngineSlider(row,'click','CLICK',0,1,0.01,targetObj,isStepMode,null,pct),
-      makeEngineSlider(row,'depth','DEPTH',0,1,0.01,targetObj,isStepMode,null,v=>`${Math.round(7+Math.pow(v,1.35)*95)}ms`),
-      makeEngineSlider(row,'drive','DRIVE',0,1,0.01,targetObj,isStepMode,null,pct)
+      makeEngineSlider(row,'pitch','TUNE',0,1,0.01,targetObj,isStepMode,null,pF),
+      makeEngineSlider(row,'sweep','SWEEP',0,1,0.01,targetObj,isStepMode,null,pct),
+      makeEngineSlider(row,'depth','SWEEP DEC',0,1,0.01,targetObj,isStepMode,null,dF),
+      makeEngineSlider(row,'click','ATTACK',0,1,0.01,targetObj,isStepMode,null,pct),
+      makeEngineSlider(row,'drive','WARMTH',0,1,0.01,targetObj,isStepMode,null,pct)
     );
     container.appendChild(g);
     const bg = document.createElement('div'); bg.className = 'panel-buttons-grid';
@@ -1921,8 +1953,8 @@ function appendEngineControls(container, row, targetObj, isStepMode) {
       return b;
     };
     bg.append(
-      mkH('driveType', `DRIVE: ${eff('driveType')==='clip'?'CLIP':'FOLD'}`, eff('driveType')==='clip', () => { const nv = eff('driveType')==='fold'?'clip':'fold'; if (isStepMode) targetObj.locks.driveType = nv; else { row.engine.driveType = nv; engine.syncEngineParams(0); } }),
-      mkH('hpfOn', '30HZ HPF', !!eff('hpfOn'), () => { const nv = !eff('hpfOn'); if (isStepMode) targetObj.locks.hpfOn = nv; else { row.engine.hpfOn = nv; engine.syncEngineParams(0); } }),
+      mkH('driveType', `SAT: ${eff('driveType')==='clip'?'PUNCH':'WARM'}`, eff('driveType')==='clip', () => { const nv = eff('driveType')==='clip'?'warm':'clip'; if (isStepMode) targetObj.locks.driveType = nv; else { row.engine.driveType = nv; engine.syncEngineParams(0); } }),
+      mkH('hpfOn', 'SUB CLEAN', !!eff('hpfOn'), () => { const nv = !eff('hpfOn'); if (isStepMode) targetObj.locks.hpfOn = nv; else { row.engine.hpfOn = nv; engine.syncEngineParams(0); } }),
       mkH('pitchRange5', eff('pitchRange5')?'5 OCT':'2 OCT', !!eff('pitchRange5'), () => { const nv = !eff('pitchRange5'); if (isStepMode) targetObj.locks.pitchRange5 = nv; else { row.engine.pitchRange5 = nv; engine.syncEngineParams(0); } })
     );
     if (!isStepMode) {
