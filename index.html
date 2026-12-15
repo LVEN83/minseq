@@ -551,21 +551,26 @@ class MinSeqEngineProcessor extends AudioWorkletProcessor {
     const cH=Math.max(28,Math.min(this.sr*0.28,bH*Math.pow(2,(isBd1?(0.35+swp*2.20):(0.24+swp*1.65))*swpEnv)));
     v.p0=(v.p0+cH*this.invSr)%1;
     const onS=isBd1?0.0014:0.0035, onEnv=t<onS?(0.5-0.5*Math.cos(Math.PI*(t/onS))):1;
-    const ph=2*Math.PI*v.p0, h2Amt=(isBd1?0.09:0.12)*Math.exp(-t/(isBd1?0.040:0.055));
-    const fund=Math.sin(ph)+h2Amt*Math.sin(2*ph);
-    const kHz=isBd1?(240+clk*320):(185+clk*195), kTau=isBd1?0.0022:0.0030, kOn=1-Math.exp(-t/(isBd1?0.0004:0.0009));
-    const knock=clk>0.005?(Math.sin(2*Math.PI*kHz*t)*Math.exp(-t/kTau)*kOn*clk*(isBd1?0.32:0.22)):0;
-    let sig=(fund*onEnv+knock)*env;
-    if(this._vp(v,'hpfOn',true)) sig=this._svf(v,0,sig,28,0.65,2,rec);
-    sig=Math.tanh(sig*0.72)/0.72;
-    if(drv>0.01){
+    const ph=2*Math.PI*v.p0, h2Amt=(isBd1?0.04:0.02)*Math.exp(-t/0.022);
+    let body=(Math.sin(ph)+h2Amt*Math.sin(2*ph))*onEnv;
+    if(drv>0.005){
       if(this._vp(v,'driveType','warm')==='clip'){
-        const g=1+drv*3.2; sig=Math.tanh(sig*g)/Math.tanh(g);
+        const g=1+drv*2.0, sat=Math.tanh(body*g)/Math.tanh(g), wet=Math.min(1,drv*1.35);
+        body=body*(1-wet)+sat*wet;
       }else{
-        const g=1+drv*2.0; sig=(Math.tanh(sig*g+0.12*drv*sig*sig)/Math.tanh(g))/(1+drv*0.14);
+        const g=1+drv*1.25, x=body*0.85;
+        const sat=(Math.tanh(x*g+0.06*drv*(x*x-0.5))-Math.tanh(-0.03*drv))/Math.tanh(g*0.85);
+        const wet=Math.min(1,drv*1.15);
+        body=body*(1-wet)+sat*wet;
       }
     }
-    return sig*0.37;
+    const kHz=isBd1?(240+clk*320):(185+clk*195), kTau=isBd1?0.0022:0.0030, kOn=1-Math.exp(-t/(isBd1?0.0004:0.0009));
+    const knock=clk>0.005?(Math.sin(2*Math.PI*kHz*t)*Math.exp(-t/kTau)*kOn*clk*(isBd1?0.24:0.18)):0;
+    let sig=(body+knock)*env;
+    if(this._vp(v,'hpfOn',true)) sig=this._svf(v,0,sig,24,0.65,2,rec);
+    const ax=Math.abs(sig);
+    if(ax>1.05) sig=(sig<0?-1:1)*(1.05+0.15*Math.tanh((ax-1.05)/0.15));
+    return sig*0.36;
   }
   _wtd(v,t,env,rnd,rec){
     const bP=Math.max(0,Math.min(1,this._vp(v,'basePitch',0.24))), pTr=Math.max(0,Math.min(1,this._vp(v,'wtPitchTrack',0.35)));
@@ -1058,7 +1063,7 @@ class MinSeqAudioEngine {
   _buildAudioGraph() {
     const ctx = this.ctx;
     this.sumBus = ctx.createGain();
-    this.subClean = ctx.createBiquadFilter(); this.subClean.type = 'highpass'; this.subClean.frequency.value = 42; this.subClean.Q.value = 0.7;
+    this.subClean = ctx.createBiquadFilter(); this.subClean.type = 'highpass'; this.subClean.frequency.value = 26; this.subClean.Q.value = 0.7;
     this.tapeShaper = ctx.createWaveShaper(); this.tapeShaper.oversample = '2x';
 
     // Ported from Artur: Cassette (Wow 0.52Hz + Flutter 4.2Hz + 75Hz bump + LP rolloff + sat)
@@ -1938,7 +1943,8 @@ function appendEngineControls(container, row, targetObj, isStepMode) {
     container.appendChild(sw);
 
     const g = document.createElement('div'); g.className = 'param-grid';
-    const pF = v => { const os = eff('pitchRange5') ? 5 : 2, m = Math.round((eff('pitchRange5') ? 12 : 24) + v * os * 12); return `${Math.round(midiToHz(m))}Hz · ${midiToNoteName(m)}`; };
+    const baseStepHz = getStepTarget(row, row.steps[isStepMode ? editingStepIdx : 0], state.rootIndex, state.scaleName).hz;
+    const pF = v => { const os = eff('pitchRange5') ? 5 : 2, hz = clamp(baseStepHz * Math.pow(2, (v - 0.5) * os), 28, 340), m = Math.round(69 + 12 * Math.log2(hz / 440)); return `${Math.round(hz)}Hz · ${midiToNoteName(m)}`; };
     const dF = v => `${Math.round((curBd === 'bd1' ? (6 + Math.pow(v, 1.35) * 55) : (14 + Math.pow(v, 1.35) * 80)))}ms`;
     g.append(
       makeEngineSlider(row,'pitch','TUNE',0,1,0.01,targetObj,isStepMode,null,pF),
